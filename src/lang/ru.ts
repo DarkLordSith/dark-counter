@@ -282,11 +282,11 @@ export const RU = {
   },
   /** Endings: betray and takeover cannot be reached yet (Patch C stubs). */
   ending: {
-    left: { title: 'Улетел', line: 'Последний шаттл ушёл, и ты на борту.', lineEarly: 'Грузовой рейс ушёл ночью. Ты на борту. День {day}.', lineEarlyWave: 'Грузовой рейс волны {n} ушёл ночью. Ты на борту. День {day}.' },
-    stayed: { title: 'Остался на станции', line: 'Последний шаттл ушёл без тебя.' },
+    left: { title: 'Улетаешь', line: 'Последний шаттл ушёл, и ты на борту.', lineEarly: 'Грузовой рейс ушёл ночью. Ты на борту. День {day}.', lineEarlyWave: 'Грузовой рейс волны {n} ушёл ночью. Ты на борту. День {day}.' },
+    stayed: { title: 'Остаёшься на станции', line: 'Последний шаттл ушёл без тебя.' },
     evicted: { title: 'Выселение', line: 'Платёж нечем покрыть. Гробов опечатал лавку.' },
-    betray: { title: 'Сдал Гробова', line: 'Гробова увели патрульные.' },
-    takeover: { title: 'Занял его место', line: 'Теперь долги собираешь ты.' },
+    betray: { title: 'Сдаёшь Гробова', line: 'Гробова увели патрульные.' },
+    takeover: { title: 'Занимаешь его место', line: 'Теперь долги собираешь ты.' },
   },
   /** The finale (task 38): the early flight, the ramp check, the tiers and the run stats. Drafts, the scriptwriter reads them. */
   final: {
