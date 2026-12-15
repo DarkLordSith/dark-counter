@@ -11,7 +11,7 @@ import {
   PLAYABLE_MODES, RECIPES, RENT, SUPPLIER, waveOf, WHOLESALE,
 } from './data';
 import { customerNameText, detectLang, getLang, isLang, itemName, LANGS, list, setLang, t, text as textOf, tx } from './i18n';
-import type { Lang, Tx } from './i18n';
+import type { Lang, TextKey, Tx } from './i18n';
 import type { RU } from './lang/ru';
 import { byId, maybeById } from './dom';
 import { iconSvg } from './icons';
@@ -43,6 +43,8 @@ import {
   actor, actorAtCounter, actorEnter, actorReset, addLog, exportSaveCode, findItem, importSaveCode, newGame, persistence, readSlot, saveGame, setState, state, ui,
 } from './state';
 import type { Device } from './data';
+import { chooseEvent, choiceEnabled, eventDue } from './events';
+import type { ChoiceId, EventDef, EventId } from './events';
 import type { BuyerCustomer, Customer, GameState, InspectCheck, Item, ItemType, JunkVisit, Mode, Profile, Recipe, RentCustomer, SellerCustomer, StockFilter, Tab, WholesaleCustomer } from './types';
 import { roundTo10 } from './util';
 import { VERSION_LABEL } from './version';
@@ -959,6 +961,16 @@ function closeModal(): void {
   byId('modal').hidden = true;
 }
 
+/** A story event (task 46): the scene and its choices in a modal, like the morning window; a choice with a price greys out without the money. */
+function showEvent(event: EventDef): void {
+  const key = (part: string): TextKey => `ev.${event.id}.${part}` as TextKey;
+  const buttons = event.choices.map(choice => {
+    const cost = choice.cost ? ` · −${choice.cost(state)}` : '';
+    return `<button class="btn" data-a="event" data-v="${event.id}:${choice.id}" ${disabledIf(!choiceEnabled(state, choice))}>${t(key(choice.id))}${cost}</button>`;
+  }).join('');
+  openModal(t(key('title')), `<p>${t(key('text'))}</p>`, buttons);
+}
+
 /** "Улететь сегодня?" (task 38): it cannot be undone, so the source line, the money on board and the ramp warning first. */
 function confirmLeave(): void {
   const toll = rampToll(state);
@@ -1417,6 +1429,12 @@ const ACTIONS: Record<string, ActionHandler> = {
     return NO_RENDER;
   },
   call: () => {
+    // the morning's story event comes before the first customer (task 46)
+    const due = ui.morning ? eventDue(state) : null;
+    if (due) {
+      showEvent(due);
+      return NO_RENDER;
+    }
     // the next one waits until the last figure has left the scene
     if (actor.phase === 'empty' && callNextCustomer(state, gameRng) && state.cust) {
       ui.morning = false;
@@ -1604,6 +1622,15 @@ const ACTIONS: Record<string, ActionHandler> = {
     void downloadSaveFile();
     return NO_RENDER;
   },
+  event: value => {
+    const [id, choice] = (value ?? '').split(':');
+    if (chooseEvent(state, id as EventId, choice as ChoiceId, gameRng)) {
+      closeModal();
+      ui.morning = false;
+      return ACTIONS.call(undefined);
+    }
+    return NO_RENDER;
+  },
   loadfile: () => {
     maybeById<HTMLInputElement>('loadfilepick')?.click();
     return NO_RENDER;
@@ -1612,6 +1639,10 @@ const ACTIONS: Record<string, ActionHandler> = {
   openshop: () => {
     if (isWindowOpen('morning')) {
       closeWindow('close');
+    }
+    // the morning's story event comes first: `call` shows it while `ui.morning` is still set (task 46)
+    if (ui.morning && eventDue(state)) {
+      return ACTIONS.call(undefined);
     }
     ui.morning = false;
     return ACTIONS.call(undefined);

@@ -10,8 +10,10 @@ import {
   askBuyer, buyDevice, buySeat, callNextCustomer, devicePrice, canBuySeat, canCraft, canGoToJunkyard, craft, canVisitMarket, closeShop, customerLeaves, deferRent, dig,
   digIsLate, estimatedValue, evict, feedback, goHome, goToJunkyard, inspect, isPresentedBuyer, offerToSeller, sellerChecks, payEarly, payRent,
   leaveWaiting, payWithCollateral, perceivedChance, planCollateral, presentItem, sleepUntilMorning, throwAway, useWorkbench, visitMarket, waitingFinds,
-  bulkPrice, bulkStock, canSellBatch, sellBatch, setDiscount, toggleCart, canLeaveEarly, finalTier, leaveEarly,
+  bulkPrice, bulkStock, canSellBatch, sellBatch, setDiscount, toggleCart, canLeaveEarly, finalTier, leaveEarly, seatPrice,
 } from '../../src/economy';
+import { chooseEvent, choiceEnabled, eventDue } from '../../src/events';
+import type { ChoiceId } from '../../src/events';
 import type { FinalTier } from '../../src/economy';
 import { mulberry32 } from '../../src/rng';
 import type { Rng } from '../../src/rng';
@@ -49,7 +51,41 @@ export interface Strategy {
 }
 
 /** Task 43: `npm run sim -- --no-devices` switches the device purchases off (the payback comparison). */
-export const SIM_OPTIONS: { devices: boolean; give: Device[] } = { devices: true, give: [] };
+export const SIM_OPTIONS: { devices: boolean; give: Device[]; events: boolean } = { devices: true, give: [], events: true };
+
+/** Task 46: heat price in credits when a bot weighs an event choice (greedy does not mind the heat much). */
+const EVENT_HEAT_PRICE = 150;
+const EVENT_HEAT_PRICE_GREEDY = 30;
+
+/** What the state is worth to a bot weighing an event choice: credits, the stock at its estimate, the seat, minus the heat. */
+function eventWorth(state: GameState, heatPrice: number): number {
+  const stock = state.inv.reduce((sum, item) => sum + estimatedValue(item), 0);
+  return state.credits + stock + (state.seat ? seatPrice(state.day) : 0) - heatPrice * state.heat;
+}
+
+/** Task 46: the bot meets today's story event and takes the choice that leaves the state worth most (the first on a tie). */
+function playEvent(state: GameState, strategy: Strategy, rng: Rng): void {
+  const event = SIM_OPTIONS.events ? eventDue(state) : null;
+  if (!event) {
+    return;
+  }
+  const heatPrice = strategy.name === 'greedy' ? EVENT_HEAT_PRICE_GREEDY : EVENT_HEAT_PRICE;
+  let best: { id: ChoiceId; worth: number } | null = null;
+  for (const choice of event.choices) {
+    if (!choiceEnabled(state, choice)) {
+      continue;
+    }
+    const trial = structuredClone(state);
+    chooseEvent(trial, event.id, choice.id, mulberry32(1));
+    const worth = eventWorth(trial, heatPrice);
+    if (!best || worth > best.worth) {
+      best = { id: choice.id, worth };
+    }
+  }
+  if (best) {
+    chooseEvent(state, event.id, best.id, rng);
+  }
+}
 /**
  * What a careful buyer keeps over the payment after a device. Not `reserve`: the bots pay everything over
  * payment + reserve off the debt every evening, so with it they could buy only once the debt is closed.
@@ -421,6 +457,7 @@ export function playGameWithState(seed: number, strategy: Strategy, leave: Leave
     }
     if (!state.over) {
       sleepUntilMorning(state, rng);
+      playEvent(state, strategy, rng);
     }
     feedback.floats.length = 0; // nobody shows the floating numbers here
   }

@@ -233,6 +233,10 @@ export interface GameState {
   fd: FameDay;
   /** Task 43: levels of the check devices 0…2 ("devices"); all 0 in saves before it. */
   dev: Record<Device, number>;
+  /** Task 46: story events: event id → the choice made ("a" | "b" | "c") or "skipped" ("events"). Empty in saves before it. */
+  events: Record<string, string>;
+  /** Task 46: consequence flags of the events ("event flags"), read by the endings later; also `evDay` — the day of the last choice. */
+  evFlags: Record<string, number | string | boolean>;
 }
 
 /** What moved the fame today: shown the next morning, then reset. */
@@ -310,8 +314,10 @@ type FinaleFields = 'st';
 type FameFields = 'fame' | 'cr' | 'fd';
 /** Fields added by task 43 (the check devices). */
 type DeviceFields = 'dev';
-export type SavedGame = Omit<GameState, RentFields | DebtFields | DayFields | FinaleFields | FameFields | DeviceFields | 'junk'>
-  & Partial<Pick<GameState, RentFields | DebtFields | DayFields | FinaleFields | FameFields | DeviceFields>>
+/** Fields added by task 46 (story events). */
+type EventFields = 'events' | 'evFlags';
+export type SavedGame = Omit<GameState, RentFields | DebtFields | DayFields | FinaleFields | FameFields | DeviceFields | EventFields | 'junk'>
+  & Partial<Pick<GameState, RentFields | DebtFields | DayFields | FinaleFields | FameFields | DeviceFields | EventFields>>
   & { won?: boolean; junk: GameState['junk'] | { piles: JunkPile[] } };
 
 /* ---------- screen state (not saved) ---------- */

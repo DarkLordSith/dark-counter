@@ -3,7 +3,7 @@
 //  Plays N story games per strategy, prints a table, writes JSON.
 //  Options: --seeds N (default 1000), --strategy careful|owner|greedy|all
 //  (default all), --json path (default tests/sim/out/sim.json), --no-devices (task 43: no device purchases),
-//  --give serial,scan,diag (task 44: these devices at level 1 for free from day 1).
+//  --no-events (task 46: no story events), --give serial,scan,diag (task 44: these devices at level 1 for free from day 1).
 // =====================================================================
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -26,6 +26,8 @@ const jsonPath = option('json', 'tests/sim/out/sim.json');
 const names = wanted === 'all' ? Object.keys(STRATEGIES) : [wanted];
 // task 43: --no-devices — the bots buy no check devices (the payback comparison)
 SIM_OPTIONS.devices = !process.argv.includes('--no-devices');
+// task 46: --no-events — the bots meet no story events (the comparison)
+SIM_OPTIONS.events = !process.argv.includes('--no-events');
 // task 44: --give serial,scan,diag — these devices at level 1 for free from day 1 (the diagnosis of the knowledge)
 SIM_OPTIONS.give = option('give', '').split(',').filter((name): name is Device => (DEVICE_NAMES as readonly string[]).includes(name));
 const unknown = names.filter(name => !Object.hasOwn(STRATEGIES, name));

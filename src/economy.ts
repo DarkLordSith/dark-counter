@@ -13,6 +13,7 @@ import {
   BULK_CATEGORIES, canBeStolen, CHANCE_FLOW, deviceFor, DEVICES, FAME, PREMIUM_CATEGORIES, premiumWish, canHaveFlaw, checksFor, hidesCondition, INSPECT, isBulkCategory, ITEM_TYPES, itemCategory, JUNK, JUNK_WEIGHTS, LANDLORD_NAME, LANDLORD_SEED, MARKET, MAX_HEAT, NIGHT, RARE_FINDS,
   RECIPES, RENT, REPAIR_AMOUNT, ROBOT_NAMES, SUPPLIER, VALUE, waveAnnouncedOn, waveOf, WHOLESALE, wholesaleChance,
 } from './data';
+import { eventsMorning } from './events';
 import { itemRef, listLength, nameRef, say, tx } from './i18n';
 import type { ListKey, TextKey, Tx, TxParams } from './i18n';
 import type { RU } from './lang/ru';
@@ -1351,6 +1352,7 @@ export function sleepUntilMorning(state: GameState, rng: Rng): MorningReport {
   const expenses = payExpenses(state);
   // the morning's heat (after the night and a raid), last night's digs, the fame and a chance decide today's customers
   const fame = fameMorning(state);
+  eventsMorning(state, rng);
   state.cr = randomInt(rng, -CHANCE_FLOW, CHANCE_FLOW);
   state.cn = customersToday(state).count;
   rollWholesaler(state, rng);

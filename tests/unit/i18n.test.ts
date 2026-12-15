@@ -437,6 +437,8 @@ describe('EN v1', () => {
       ...Object.keys(EN.devices),
       // evacuation waves (task 45)
       'wave1', 'wave2', 'wave3', 'sourceWave',
+      // story events (task 46)
+      'title', 'text', 'a', 'b', 'c', 'la', 'lb', 'lc', 'pay',
       ...[...EN.fame.up, ...EN.fame.down].map(line => line.includes(':') ? `'${line.split(':')[0]}` : `'${line}', // draft`)];
     const drafts = enSource.split('\n').filter(line => /\/\/ draft/.test(line) && !line.trim().startsWith('//'));
     expect(drafts.map(line => line.trim().split(':')[0]).filter(key => !NEWER.includes(key))).toEqual([]);
