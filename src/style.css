@@ -1747,6 +1747,11 @@ html.desk .chips {
   margin: 0;
 }
 
+.win .wave {
+  margin: 0 0 8px;
+  color: var(--m-wear);
+}
+
 .mbox .reasons,
 .win .reasons {
   margin-top: -6px;

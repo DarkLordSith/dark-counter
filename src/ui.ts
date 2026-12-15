@@ -8,7 +8,7 @@ import { customersToday, formatHour, openingHour } from './day';
 import { audio, playSfx, setJunkAmbience, startSoundOnGesture, toggleMusic, toggleSfx } from './audio';
 import {
   BENCH_COST, canBeStolen, canHaveFlaw, DEBT, DEVICE_NAMES, DEVICES, fameStars, hidesCondition, JUNK, HAGGLE, itemCategory, ITEM_TYPES, MARKET, MAX_HEAT, MODES,
-  PLAYABLE_MODES, RECIPES, RENT, SUPPLIER, WHOLESALE,
+  PLAYABLE_MODES, RECIPES, RENT, SUPPLIER, waveOf, WHOLESALE,
 } from './data';
 import { customerNameText, detectLang, getLang, isLang, itemName, LANGS, list, setLang, t, text as textOf, tx } from './i18n';
 import type { Lang, Tx } from './i18n';
@@ -32,7 +32,7 @@ import {
   nextRent, offerToSeller, orderParts, payEarly, payRent, payWithCollateral, perceivedChance, planCollateral, presentItem,
   expenseLines, recipeNeeds, scrapValue, seatPrice, sellToBuyer, showsInfection, sleepUntilMorning, useWorkbench, visitMarket,
   bulkPrice, bulkStock, canSetDiscount, cartItems, cartTotal, fitsCart, sellBatch, setDiscount, toggleCart,
-  canLeaveEarly, finalTier, leaveEarly, rampToll,
+  canLeaveEarly, earlyLine, finalTier, leaveEarly, rampToll,
   buyDevice, canBuyDevice, devicePrice,
 } from './economy';
 import type { CollateralPlan, FameReport, MorningReport } from './economy';
@@ -963,14 +963,14 @@ function closeModal(): void {
 function confirmLeave(): void {
   const toll = rampToll(state);
   const warn = toll > 0 ? `<p class="m-risk">${t('final.rampWarn', { heat: state.heat })}</p>` : '';
-  openModal(t('final.askTitle'), `<p>${t('final.source')}</p><p>${t('final.board', { n: `<b class="price">${state.credits}</b>` })}</p>${warn}`,
+  openModal(t('final.askTitle'), `<p>${waveOf(state.day) > 0 ? t('final.sourceWave', { n: waveOf(state.day) }) : t('final.source')}</p><p>${t('final.board', { n: `<b class="price">${state.credits}</b>` })}</p>${warn}`,
     `<button class="btn pri" data-a="leave-yes">${t('final.yes')}</button><button class="btn" data-a="close">${t('final.no')}</button>`);
 }
 
 /** The ending's line: the early flight names its day. */
 function endingLine(ending: NonNullable<GameState['ending']>): string {
   return ending === 'left' && state.lv !== undefined && state.lv < state.shuttleDay
-    ? t('ending.left.lineEarly', { day: state.lv })
+    ? t(...earlyLine(state.lv))
     : t(`ending.${ending}.line`);
 }
 
@@ -1064,7 +1064,8 @@ function showMorningReport(report: MorningReport): void {
       lines.push(`<li>${textOf(bills.shortfall)}</li>`); // the seat is bought: nothing onto the debt
     }
   }
-  const body = `${report.fame ? fameMorningLine(report.fame) : ''}${expectedCustomers()}<ul>${lines.join('')}</ul>`;
+  const waveLine = report.wave > 0 ? `<p class="wave">${t(`evac.wave${report.wave}` as 'evac.wave1')}</p>` : '';
+  const body = `${waveLine}${report.fame ? fameMorningLine(report.fame) : ''}${expectedCustomers()}<ul>${lines.join('')}</ul>`;
   // task 29: one button for the morning, "Открыть лавку" in the action bar (it closes the window and
   // calls the first customer); the window has only ✕, a tap past it only hides it
   ui.morning = true;

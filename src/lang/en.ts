@@ -263,7 +263,7 @@ export const EN: Dict = {
     newGame: 'New game',
   },
   ending: {
-    left: { title: 'Got Out', line: 'The last shuttle is leaving — and you\'re on it.', lineEarly: 'The cargo run left in the night. You\'re on board. Day {day}.' }, // draft: lineEarly
+    left: { title: 'Got Out', line: 'The last shuttle is leaving — and you\'re on it.', lineEarly: 'The cargo run left in the night. You\'re on board. Day {day}.', lineEarlyWave: 'The wave {n} freighter left overnight. You\'re aboard. Day {day}.' }, // draft: lineEarly, lineEarlyWave
     stayed: { title: 'Stayed Behind', line: 'The last shuttle left without you.' },
     evicted: { title: 'Evicted', line: 'Nothing to pay with. Grobov sealed the shop.' },
     betray: { title: 'Turned Grobov In', line: 'The patrol took Grobov away.' },
@@ -273,6 +273,7 @@ export const EN: Dict = {
     leave: 'Leave tonight', // draft
     askTitle: 'Leave tonight?', // draft
     source: 'A cargo run leaves tonight. Your seat is paid — you can board.', // draft
+    sourceWave: 'Wave {n}: a freighter leaves tonight. Seat paid — you can board.', // draft
     board: 'Money on board: {n} cr.', // draft
     rampWarn: 'Heat {heat}: a patrol at the ramp will take a cut.', // draft
     yes: 'Leave', // draft
@@ -351,6 +352,11 @@ export const EN: Dict = {
     crafted: 'Built: {item} ({n}%).{ai}',
     craftedAi: ' Looks like the AI moved into the new build.',
     loaded: 'Save loaded: day {day}, {credits} cr.',
+  },
+  evac: {
+    wave1: 'Deck board: "Evacuation wave 1. List on request. Few seats."', // draft
+    wave2: 'Wave 2 has left. The deck is quieter than yesterday.', // draft
+    wave3: 'The last wave before the shuttle. A night freighter takes whoever makes it by evening.', // draft
   },
   night: {
     infection: 'Something blinked in the stock at night. The {item} is acting strange.',

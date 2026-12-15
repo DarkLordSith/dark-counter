@@ -257,6 +257,15 @@ export const FINAL: { tierOk: number; tierRich: number; rampCheck: boolean; ramp
   rampToll: 0.25,
 };
 
+/** Evacuation waves (task 45): the days they are announced. Only the story mode ("Начало конца") has them. */
+export const EVAC_WAVES: readonly number[] = [20, 40, 55];
+
+/** The wave in force on a day: 0 before the first announcement (day 20), then 1, 2, 3. */
+export const waveOf = (day: number): number => EVAC_WAVES.filter(from => day >= from).length;
+
+/** The wave announced exactly on this day (1…3), or 0. */
+export const waveAnnouncedOn = (day: number): number => EVAC_WAVES.indexOf(day) + 1;
+
 // The landlord's visit: deferral and when in the day he comes.
 export const RENT = {
   deferDays: 2,
