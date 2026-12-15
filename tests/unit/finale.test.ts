@@ -1,6 +1,6 @@
 // Task 38, "Финал v1": the early flight, the ramp check, the tiers by money on board, the run stats.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FINAL } from '../../src/data';
+import { EVAC_WAVES, FINAL, waveOf } from '../../src/data';
 import {
   buyFromSeller, buySeat, canBuySeat, canLeaveEarly, closeShop, dig, finalTier, goToJunkyard, leaveEarly, payEarly, rampToll,
   sellBatch, sellToBuyer, sleepUntilMorning, toggleCart,
@@ -47,7 +47,7 @@ describe('the early flight: only with every condition of п.1', () => {
     const game = ready({ credits: 1800 });
     expect(leaveEarly(game)).toBe(true);
     expect(game).toMatchObject({ ending: 'left', lv: 45, credits: 1800 });
-    expect(shown(game.over)).toBe('Грузовой рейс ушёл ночью. Вы на борту. День 45.');
+    expect(shown(game.over)).toBe('Грузовой рейс волны 2 ушёл ночью. Ты на борту. День 45.');
   });
 
   it('the shuttle of day 60 works as before and keeps lv = shuttleDay', () => {
@@ -196,4 +196,46 @@ it('migrate() keeps the stats a newer save already has', () => {
   const game = makeState();
   game.st.deals = 7;
   expect(migrate(structuredClone(game) as SavedGame)?.st.deals).toBe(7);
+});
+
+// Task 45: evacuation waves (story only), the wave wrap of the early flight, "ты" instead of "вы".
+describe('evacuation waves (task 45)', () => {
+  it('waveOf: 0 before day 20, then 1 (20), 2 (40), 3 (55)', () => {
+    expect([1, 19, 20, 39, 40, 54, 55, 60].map(waveOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect(EVAC_WAVES).toEqual([20, 40, 55]);
+  });
+
+  const morningOf = (mode: GameState['mode'], day: number) => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const game = makeState({ mode, day: day - 1, debt: 5000, nextDue: 99, phase: 'evening', where: 'home', hours: 5 });
+    return { game, report: sleepUntilMorning(game, gameRng) };
+  };
+
+  it('story: the announcement is in the morning report and in the log', () => {
+    const { game, report } = morningOf('story', 20);
+    expect(report.wave).toBe(1);
+    expect(game.log.some(line => shown(line).includes('Эвакуационная волна 1'))).toBe(true);
+  });
+
+  it('story: no line on an ordinary day; "Без таймера": no waves at all', () => {
+    expect(morningOf('story', 21).report.wave).toBe(0);
+    expect(morningOf('calm', 20).report.wave).toBe(0);
+    expect(morningOf('calm', 40).report.wave).toBe(0);
+  });
+
+  it('the early flight before day 20 keeps the plain line, from day 20 names the wave', () => {
+    const early = ready({ day: 19, credits: 1000 });
+    leaveEarly(early);
+    expect(shown(early.over)).toBe('Грузовой рейс ушёл ночью. Ты на борту. День 19.');
+    const wave = ready({ day: 41, credits: 1000 });
+    leaveEarly(wave);
+    expect(shown(wave.over)).toBe('Грузовой рейс волны 2 ушёл ночью. Ты на борту. День 41.');
+  });
+
+  it('RU and EN have the same wave keys; RU has no "вы/вас/ваш" addressing', () => {
+    expect(Object.keys(EN.evac)).toEqual(Object.keys(RU.evac));
+    expect(Object.keys(EN.final)).toEqual(Object.keys(RU.final));
+    expect(Object.keys(EN.ending.left)).toEqual(Object.keys(RU.ending.left));
+    expect(JSON.stringify(RU)).not.toMatch(/(^|[^а-яё])([Вв]ы|[Вв]ас|[Вв]ам|[Вв]аш[а-я]*)([^а-яё]|$)/);
+  });
 });

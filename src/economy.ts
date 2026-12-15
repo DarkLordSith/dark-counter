@@ -11,10 +11,10 @@ import {
   ACCEPT, HUNCH_VERDICT, BENCH_COST, COLLATERAL,
   buyerShare, CRAFT_CONDITION_BONUS, CUSTOMER, DEBT, EXPENSES, FINAL, DIG_LOOT, DIG_ODDS, EVENING_HOURS, HAGGLE, HUMAN_NAMES,
   BULK_CATEGORIES, canBeStolen, CHANCE_FLOW, deviceFor, DEVICES, FAME, PREMIUM_CATEGORIES, premiumWish, canHaveFlaw, checksFor, hidesCondition, INSPECT, isBulkCategory, ITEM_TYPES, itemCategory, JUNK, JUNK_WEIGHTS, LANDLORD_NAME, LANDLORD_SEED, MARKET, MAX_HEAT, NIGHT, RARE_FINDS,
-  RECIPES, RENT, REPAIR_AMOUNT, ROBOT_NAMES, SUPPLIER, VALUE, WHOLESALE, wholesaleChance,
+  RECIPES, RENT, REPAIR_AMOUNT, ROBOT_NAMES, SUPPLIER, VALUE, waveAnnouncedOn, waveOf, WHOLESALE, wholesaleChance,
 } from './data';
 import { itemRef, listLength, nameRef, say, tx } from './i18n';
-import type { ListKey, TextKey, Tx } from './i18n';
+import type { ListKey, TextKey, Tx, TxParams } from './i18n';
 import type { RU } from './lang/ru';
 import { COLOR, MEANING } from './palette';
 import { appearanceFor } from './appearance';
@@ -646,6 +646,10 @@ export const canLeaveEarly = (state: GameState): boolean =>
 export const rampToll = (state: GameState): number =>
   FINAL.rampCheck && state.heat >= FINAL.rampHeat ? Math.round(state.credits * FINAL.rampToll) : 0;
 
+/** The early flight's closing line: from wave 1 on it is a wave freighter (task 45). */
+export const earlyLine = (day: number): ['ending.left.lineEarly' | 'ending.left.lineEarlyWave', TxParams] =>
+  waveOf(day) > 0 ? ['ending.left.lineEarlyWave', { n: waveOf(day), day }] : ['ending.left.lineEarly', { day }];
+
 /** The departure (early or on the shuttle day): the ramp check, the day of departure, the 'left' ending. */
 function depart(state: GameState, early: boolean): void {
   const toll = rampToll(state);
@@ -657,8 +661,8 @@ function depart(state: GameState, early: boolean): void {
   state.lv = state.day;
   if (early) {
     state.ending = 'left';
-    state.over = say('ending.left.lineEarly', { day: state.day });
-    addLog(state, tx('ending.left.lineEarly', { day: state.day }));
+    state.over = say(...earlyLine(state.day));
+    addLog(state, tx(...earlyLine(state.day)));
   } else {
     endGame(state, 'left');
   }
@@ -1310,6 +1314,8 @@ export interface MorningReport {
   expenses: ExpensesPaid | null;
   /** Task 42: yesterday's fame; null on the shuttle morning (the game is over). */
   fame: FameReport | null;
+  /** Task 45: the evacuation wave announced this morning (1…3), 0 — none. Story mode only. */
+  wave: number;
 }
 
 /** Ends the day; returns the night events and the morning bills for the morning report. */
@@ -1330,7 +1336,7 @@ export function sleepUntilMorning(state: GameState, rng: Rng): MorningReport {
       endGame(state, 'stayed');
       events.push(tx('ending.stayed.line'));
     }
-    return { events, expenses: null, fame: null };
+    return { events, expenses: null, fame: null, wave: 0 };
   }
   const daysToShuttle = state.shuttleDay - state.day;
   if (hasShuttle(state) && (DEBT.shuttleReminders as readonly number[]).includes(daysToShuttle)) {
@@ -1353,6 +1359,10 @@ export function sleepUntilMorning(state: GameState, rng: Rng): MorningReport {
     addLog(state, tx('day.overslept', { n: state.late * JUNK.lateCustomerLoss }));
     addLog(state, tx('day.opened', { time: formatHour(openingHour(state)) }));
   }
+  const wave = hasShuttle(state) ? waveAnnouncedOn(state.day) : 0;
+  if (wave > 0) {
+    addLog(state, tx(`evac.wave${wave}` as 'evac.wave1'));
+  }
   if (!events.length) {
     events.push(tx('night.quiet'));
   }
@@ -1364,7 +1374,7 @@ export function sleepUntilMorning(state: GameState, rng: Rng): MorningReport {
       addLog(state, lines.shortfall);
     }
   }
-  return { events, expenses, fame };
+  return { events, expenses, fame, wave };
 }
 
 /* =====================================================================

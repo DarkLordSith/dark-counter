@@ -434,7 +434,10 @@ describe('EN v1', () => {
       // the shop's fame (task 42): the reasons of the day, the fame window (list lines are quoted strings)
       'chance', 'fame', ...Object.keys(EN.fame),
       // the check devices (task 43)
-      ...Object.keys(EN.devices), ...[...EN.fame.up, ...EN.fame.down].map(line => line.includes(':') ? `'${line.split(':')[0]}` : `'${line}', // draft`)];
+      ...Object.keys(EN.devices),
+      // evacuation waves (task 45)
+      'wave1', 'wave2', 'wave3', 'sourceWave',
+      ...[...EN.fame.up, ...EN.fame.down].map(line => line.includes(':') ? `'${line.split(':')[0]}` : `'${line}', // draft`)];
     const drafts = enSource.split('\n').filter(line => /\/\/ draft/.test(line) && !line.trim().startsWith('//'));
     expect(drafts.map(line => line.trim().split(':')[0]).filter(key => !NEWER.includes(key))).toEqual([]);
   });

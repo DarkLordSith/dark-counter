@@ -265,7 +265,7 @@ describe('the screen', () => {
   it('the action bar: a hint until the basket holds something, then "Продать за N"; no goods left — "Отказать"', () => {
     const items = batteries(5);
     const { game, customer } = withWholesaler(items);
-    expect(mainAction(game, idle, 'deal')).toEqual({ kind: 'hint', text: 'Выберите вещи для оптовика' });
+    expect(mainAction(game, idle, 'deal')).toEqual({ kind: 'hint', text: 'Выбери вещи для оптовика' });
     toggleCart(game, items[0].uid);
     expect(mainAction(game, idle, 'deal')).toMatchObject({ kind: 'button', action: 'bulksell', label: `Продать за ${bulkPrice(items[0])} кр.` });
     game.inv = [makeItem('comm')];
