@@ -20,7 +20,7 @@ import type { RU } from './lang/ru';
 import { COLOR, MEANING } from './palette';
 import { appearanceFor } from './appearance';
 import { customersToday, formatHour, openingHour, weekdayOf } from './day';
-import { addLog, createItem, findItem, freshFameDay, fullKnowledge, randomLandlordSlot } from './state';
+import { addLog, capPaymentByDebt, createItem, findItem, freshFameDay, fullKnowledge, randomLandlordSlot, reduceDebt } from './state';
 import { pickRandom, randomBetween, randomInt, randomSeed } from './rng';
 import type { Rng } from './rng';
 import { isRareItem } from './star';
@@ -431,19 +431,6 @@ export const deferredDebt = (state: GameState): number => roundTo10(state.owed *
 /** Shuttle seat price on a given day: grows towards the evacuation. */
 export const seatPrice = (day: number): number => DEBT.seatBase + DEBT.seatPerDay * day;
 
-/** A weekly payment never asks for more than the debt left. */
-function capPaymentByDebt(state: GameState): void {
-  state.owed = Math.min(state.owed, state.debt);
-}
-
-/** Pays `amount` off the debt; the floating number and the log line are the caller's. */
-function reduceDebt(state: GameState, amount: number): void {
-  const before = state.debt;
-  state.debt = Math.max(0, state.debt - amount);
-  if (before > 0 && state.debt === 0 && state.st.dc === null) {
-    state.st.dc = state.day; // the first time only: the morning bills may put a little back on the debt
-  }
-}
 
 /** Last line of a payment: the debt is gone. */
 function logIfDebtPaid(state: GameState): void {

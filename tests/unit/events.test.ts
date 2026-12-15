@@ -1,6 +1,7 @@
 // Task 46: story events — the window, one a day, the record, the consequences, the save.
 import { afterEach, describe, expect, it } from 'vitest';
-import { chooseEvent, choiceEnabled, EVENTS, eventDue, eventsMorning } from '../../src/events';
+import { chooseEvent, choiceEnabled, debtForecast, EVENTS, eventDue, eventsMorning, notInTime } from '../../src/events';
+import { DEBT, TICKET } from '../../src/data';
 import type { ChoiceId, EventId } from '../../src/events';
 import { seatPrice } from '../../src/economy';
 import { mulberry32 } from '../../src/rng';
@@ -40,7 +41,7 @@ describe('which event is due', () => {
         expect(day).toBeGreaterThanOrEqual(due.window[0]);
         expect(day).toBeLessThanOrEqual(due.window[1]);
         seen[due.id] = (seen[due.id] ?? 0) + 1;
-        chooseEvent(game, due.id, 'b', rng);
+        chooseEvent(game, due.id, due.id === 'ticket' ? 'a' : 'b', rng); // refusing the ticket would skip E8
       }
     }
     expect(Object.values(seen).every(n => n === 1)).toBe(true);
@@ -55,6 +56,10 @@ describe('which event is due', () => {
     game.day = 11;
     eventsMorning(game, rng);
     expect(game.events.mechanic1).toBe('skipped');
+    expect(game.events.mechanic1b).toBeUndefined();
+    game.day = 19;
+    eventsMorning(game, rng);
+    expect(game.events.mechanic1b).toBe('skipped');
   });
 
   it('E9 "list" is not shown without a seat, and is skipped when the window ends', () => {
@@ -66,8 +71,8 @@ describe('which event is due', () => {
   });
 
   it('E7 "chip" needs a stock item with the AI risk', () => {
-    expect(eventDue(makeState({ day: 38, inv: [makeItem('chip')] }))).toBeNull();
-    expect(eventDue(makeState({ day: 38, inv: [makeItem('chip', { infected: true })] }))?.id).toBe('chip');
+    expect(eventDue(makeState({ day: 38, debt: 0, inv: [makeItem('chip')] }))).toBeNull();
+    expect(eventDue(makeState({ day: 38, debt: 0, inv: [makeItem('chip', { infected: true })] }))?.id).toBe('chip');
   });
 
   it('there are no events in "Без таймера"', () => {
@@ -100,10 +105,6 @@ describe('consequences', () => {
     const game = makeState({ day: 9, rent: 400, credits: 0 });
     choose(game, 'mechanic1', 'b');
     expect(game.credits).toBe(100); // small: 25%
-    const ticket = makeState({ day: 14, rent: 400, credits: 0 });
-    choose(ticket, 'ticket', 'c');
-    expect(ticket.credits).toBe(200); // medium: 50%
-    expect(ticket.evFlags).toMatchObject({ ticket: 'sold', grobovFavor: 1 });
     const job = makeState({ day: 32, rent: 400, credits: 0 });
     choose(job, 'grobovJob', 'c');
     expect(job.credits).toBe(400); // large: 100%
@@ -155,6 +156,121 @@ describe('consequences', () => {
     const sale = makeState({ day: 56, seat: true, credits: 0 });
     choose(sale, 'list', 'c');
     expect(sale).toMatchObject({ seat: false, credits: seatPrice(56) });
+  });
+});
+
+describe('task 49: the forecast, two visits of the mechanic, the father\'s ticket', () => {
+  const choose = (game: ReturnType<typeof makeState>, id: EventId, choice: ChoiceId) => chooseEvent(game, id, choice, rng);
+  /** Day 32, nothing paid yet: the debt pace is zero, the forecast is "never". */
+  const behind = (overrides: Partial<ReturnType<typeof makeState>> = {}) => makeState({ day: 32, debt: 20000, credits: 400, ...overrides });
+
+  it('the forecast: closed debt is today, no progress is never, else the pace of the run decides', () => {
+    expect(debtForecast(makeState({ day: 30, debt: 0 }))).toBe(30);
+    expect(debtForecast(behind())).toBe(Infinity);
+    // 15 000 paid and 2 600 gained in 29 days: ≈607 a day, 2 000 still to go (debt 5 000 less 3 000 in hand) → 4 days
+    const fine = makeState({ day: 30, debt: 5000, credits: 3000 });
+    expect(debtForecast(fine)).toBe(34);
+    expect(notInTime(fine)).toBe(false);
+    // enough money in hand to close the debt: closed today
+    expect(debtForecast(makeState({ day: 30, debt: 2000, credits: 2500 }))).toBe(30);
+  });
+
+  it('the forecast agrees with the margin: later than the shuttle minus TICKET.forecastMargin is "not in time"', () => {
+    // paid 10 000 in 40 days (pace 250 a day), 9 600 still to go after the money in hand → 39 days
+    const slow = makeState({ day: 41, debt: 10000, credits: 400 });
+    expect(debtForecast(slow)).toBe(41 + 39);
+    expect(notInTime(slow)).toBe(true);
+    // pace 600 a day: 4 000 left → 7 days → day 48 ≤ 55
+    const quick = makeState({ day: 41, debt: 4000, credits: 400 });
+    expect(debtForecast(quick)).toBeLessThan(DEBT.shuttleDay - TICKET.forecastMargin);
+    expect(notInTime(quick)).toBe(false);
+    expect(notInTime(makeState({ day: 41, debt: 0 }))).toBe(false);
+  });
+
+  it('E2b and E2c: the windows 16–18 and 23–26, flags and trust', () => {
+    expect(eventDue(makeState({ day: 16 }))?.id).toBe('mechanic1b');
+    expect(eventDue(makeState({ day: 19 }))).toBeNull();
+    expect(eventDue(makeState({ day: 23 }))?.id).toBe('mechanic1c');
+    const key = makeState({ day: 17 });
+    choose(key, 'mechanic1b', 'a');
+    expect(key.evFlags.mechanicTrust).toBe(1);
+    const ask = makeState({ day: 17 });
+    choose(ask, 'mechanic1b', 'b');
+    expect(ask.evFlags).toMatchObject({ askedFather: true });
+    expect(ask.evFlags.mechanicTrust).toBeUndefined();
+    const back = makeState({ day: 17 });
+    choose(back, 'mechanic1b', 'c');
+    expect(back.evFlags).toEqual({ evDay: 17 });
+    const hint = makeState({ day: 24 });
+    choose(hint, 'mechanic1c', 'a');
+    expect(hint.evFlags).toMatchObject({ ticketHint: true });
+    expect(hint.evFlags.mechanicTrust).toBeUndefined();
+    const wait = makeState({ day: 24, evFlags: { mechanicTrust: 1 } });
+    choose(wait, 'mechanic1c', 'b');
+    expect(wait.evFlags.mechanicTrust).toBe(2);
+    const alone = makeState({ day: 24 });
+    choose(alone, 'mechanic1c', 'c');
+    expect(alone.evFlags).toMatchObject({ refusedHelp: true });
+  });
+
+  it('E3′ is not shown when the debt is closed or the forecast says "in time"', () => {
+    expect(eventDue(makeState({ day: 32, debt: 0 }))?.id).not.toBe('ticket');
+    expect(eventDue(makeState({ day: 32, debt: 3000, credits: 3500 }))?.id).not.toBe('ticket');
+    expect(eventDue(makeState({ day: 32, debt: 5000, credits: 4000 }))?.id).not.toBe('ticket');
+    expect(eventDue(makeState({ day: 30, debt: 0 }))).toBeNull();
+  });
+
+  it('E3′ is shown only inside days 30–38, once', () => {
+    expect(eventDue(behind({ day: 29 }))?.id).not.toBe('ticket');
+    expect(eventDue(behind({ day: 30 }))?.id).toBe('ticket');
+    expect(eventDue(behind({ day: 38 }))?.id).toBe('ticket');
+    expect(eventDue(behind({ day: 39 }))?.id).not.toBe('ticket');
+    const game = behind({ day: 31 });
+    choose(game, 'ticket', 'a');
+    game.day = 32;
+    expect(eventDue(game)?.id).not.toBe('ticket');
+  });
+
+  it('a window that ended while the player was in time is recorded as skipped', () => {
+    const game = makeState({ day: 39, debt: 0 });
+    eventsMorning(game, rng);
+    expect(game.events.ticket).toBe('skipped');
+  });
+
+  it('E3′ "keep": the ticket flag and nothing else', () => {
+    const game = behind({ credits: 123 });
+    choose(game, 'ticket', 'a');
+    expect(game.evFlags).toMatchObject({ ticket: 'keep' });
+    expect(game).toMatchObject({ debt: 20000, credits: 123 });
+  });
+
+  it('E3′ "refuse": the mechanic leaves and E8 is skipped', () => {
+    const game = behind();
+    choose(game, 'ticket', 'b');
+    expect(game.evFlags).toMatchObject({ ticket: 'refuse', mechanicLeft: true });
+    game.day = 46;
+    expect(eventDue(game)).toBeNull();
+    game.day = 48;
+    eventsMorning(game, rng);
+    expect(game.events.mechanic2).toBe('skipped');
+  });
+
+  it('E3′ "sell to Grobov": the debt drops by TICKET.sellShare, favor +1, trust back to 0', () => {
+    const game = behind({ debt: 10000, owed: 900, evFlags: { mechanicTrust: 2, grobovFavor: 1 } });
+    choose(game, 'ticket', 'c');
+    expect(game.debt).toBe(10000 - Math.round(10000 * TICKET.sellShare));
+    expect(game.evFlags).toMatchObject({ ticket: 'sold', grobovFavor: 2, mechanicTrust: 0 });
+    expect(game.owed).toBeLessThanOrEqual(game.debt); // the next payment never asks for more than the debt left
+  });
+
+  it('a save that already played the old E3 on days 13–15 keeps its record, no new E3′', () => {
+    const old = behind({ events: { ticket: 'c' }, evFlags: { ticket: 'sold', grobovFavor: 1 } });
+    expect(eventDue(old)?.id).not.toBe('ticket');
+    eventsMorning(old, rng);
+    expect(old.events.ticket).toBe('c');
+    const roundTrip = migrate(JSON.parse(JSON.stringify(old)) as SavedGame)!;
+    expect(roundTrip.events.ticket).toBe('c');
+    expect(roundTrip.evFlags).toMatchObject({ ticket: 'sold', grobovFavor: 1 });
   });
 });
 

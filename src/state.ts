@@ -171,6 +171,20 @@ export function findItem(game: GameState, uid: number | null): Item | undefined 
   return game.inv.find(item => item.uid === uid);
 }
 
+/** A weekly payment never asks for more than the debt left. */
+export function capPaymentByDebt(state: GameState): void {
+  state.owed = Math.min(state.owed, state.debt);
+}
+
+/** Pays `amount` off the debt; the floating number and the log line are the caller's (events use it too, task 49). */
+export function reduceDebt(state: GameState, amount: number): void {
+  const before = state.debt;
+  state.debt = Math.max(0, state.debt - amount);
+  if (before > 0 && state.debt === 0 && state.st.dc === null) {
+    state.st.dc = state.day; // the first time only: the morning bills may put a little back on the debt
+  }
+}
+
 /** A log entry: the message with its day, kept as a key (i18n) and translated when shown. */
 export function addLog(game: GameState, message: Tx): void {
   const entry: LogEntry = { d: game.day, ...message };

@@ -257,6 +257,14 @@ export const FINAL: { tierOk: number; tierRich: number; rampCheck: boolean; ramp
   rampToll: 0.25,
 };
 
+/**
+ * "Father's ticket" (task 49): the forecast margin in days ("not in time" = the debt is forecast to close
+ * later than shuttleDay − margin) and the share of the debt Grobov takes off for the ticket.
+ * Tuned by the sim 15.12 (1000 seeds): the draft 5 days / 70% made every bot that met the event fly (owner 95%,
+ * greedy 94%); 0 days / 10% keeps greedy at ~44% and a bot that sold below one that never needed to. Recount after B1.
+ */
+export const TICKET = { forecastMargin: 0, sellShare: 0.1 } as const;
+
 /** Evacuation waves (task 45): the days they are announced. Only the story mode ("Начало конца") has them. */
 export const EVAC_WAVES: readonly number[] = [20, 40, 55];
 

@@ -3,7 +3,7 @@
 //  Plays N story games per strategy, prints a table, writes JSON.
 //  Options: --seeds N (default 1000), --strategy careful|owner|greedy|all
 //  (default all), --json path (default tests/sim/out/sim.json), --no-devices (task 43: no device purchases),
-//  --no-events (task 46: no story events), --give serial,scan,diag (task 44: these devices at level 1 for free from day 1).
+//  --no-events (task 46: no story events), --ticket a|b|c (task 49: force the choice at "Father's ticket"), --give serial,scan,diag (task 44: these devices at level 1 for free from day 1).
 // =====================================================================
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -28,6 +28,9 @@ const names = wanted === 'all' ? Object.keys(STRATEGIES) : [wanted];
 SIM_OPTIONS.devices = !process.argv.includes('--no-devices');
 // task 46: --no-events — the bots meet no story events (the comparison)
 SIM_OPTIONS.events = !process.argv.includes('--no-events');
+// task 49: --ticket a|b|c — the choice at "Father's ticket" is forced
+const ticketOption = option('ticket', '');
+SIM_OPTIONS.ticket = ticketOption === 'a' || ticketOption === 'b' || ticketOption === 'c' ? ticketOption : null;
 // task 44: --give serial,scan,diag — these devices at level 1 for free from day 1 (the diagnosis of the knowledge)
 SIM_OPTIONS.give = option('give', '').split(',').filter((name): name is Device => (DEVICE_NAMES as readonly string[]).includes(name));
 const unknown = names.filter(name => !Object.hasOwn(STRATEGIES, name));
@@ -71,6 +74,9 @@ for (const name of names) {
     'на устройства, кр. за игру': show(summary.devSpend),
     'покупки устройств, день 1-й…6-й': summary.devDays.map(show).join(' / '),
     'итог: кр. − долг': show(summary.netEnd),
+    'билет отца: показан, % игр': show(summary.ticket.shown),
+    'билет: взять / отказаться / продать, %': `${show(summary.ticket.a)} / ${show(summary.ticket.b)} / ${show(summary.ticket.c)}`,
+    'улетел, % (видел билет / не видел)': `${show(summary.ticket.leftShown)} / ${show(summary.ticket.leftNot)}`,
   });
   console.table(summary.weeklyCredits.map((credits, i) => ({ неделя: i + 1, 'кр.': show(credits), долг: show(summary.weeklyDebt[i]), известность: show(summary.weeklyFame[i]) })));
   // task 38: the finale of the games that left — the shuttle on day 60 and, for owner / greedy, the early flight right after the seat

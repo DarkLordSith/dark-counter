@@ -376,15 +376,35 @@ export const EN: Dict = {
       lb: 'You fiddle with a relay till night. The mechanic slips you {n} cr. "for tea".', // draft
       lc: 'A warm pause. The flask stays on the counter.', // draft
     },
+    mechanic1b: {
+      title: 'Wrench from the garage', // draft
+      text: 'The mechanic sets an old ratchet wrench on the counter. "From your father\'s garage. There was a crate he never opened, not even in front of me. The crate\'s gone. The wrench stayed."', // draft
+      a: 'Take the wrench', // draft
+      b: 'Ask about the crate', // draft
+      c: 'Hand it back', // draft
+      la: 'The wrench lies on the workbench. There is something of your father\'s on it now.', // draft
+      lb: 'The mechanic lowers his voice: "I\'ll say this once: don\'t mention it around Grobov."', // draft
+      lc: 'The mechanic pockets the wrench. "Suit yourself."', // draft
+    },
+    mechanic1c: {
+      title: 'Talk about the waves', // draft
+      text: 'The mechanic stares into a flask for a while. "Everyone\'s counting how to get out. Something turned up in your father\'s things. Not now. If it gets really bad, I\'ll come by."', // draft
+      a: 'Ask now', // draft
+      b: 'Wait', // draft
+      c: 'I\'ll manage', // draft
+      la: 'The mechanic waves it off: "I said, not now."', // draft
+      lb: 'The mechanic nods and finishes the flask. "Good."', // draft
+      lc: 'The mechanic shrugs and leaves without a word.', // draft
+    },
     ticket: {
       title: 'Father\'s ticket', // draft
-      text: 'The mechanic puts a crumpled ticket with your father\'s name on the counter. "Found it in his jacket. Don\'t know what to do with it. Know it\'s worth a lot."', // draft
+      text: 'The mechanic slips in after hours, no knock. A crumpled ticket with your father\'s name in an open palm. "From his jacket. You need it more. Grobov would pay for it too, don\'t doubt that. Just don\'t flash it while Grobov\'s lists are intact. Your call."', // draft
       a: 'Keep it', // draft
       b: 'Refuse', // draft
       c: 'Sell it to Grobov', // draft
-      la: 'The ticket with your father\'s name sits in a drawer. At the ramp they may ask about papers like this.', // draft
-      lb: 'The mechanic tucks the ticket back into his jacket. "Ask, and it\'s yours."', // draft
-      lc: 'Grobov does not haggle: {n} cr. on the spot. He remembers who brought it.', // draft
+      la: 'The ticket with your father\'s name sits in a drawer. You could fly without a seat, but Grobov\'s lists are intact.', // draft
+      lb: 'The mechanic tucks the ticket into his jacket. By the next day his shop is empty: he flew out himself.', // draft
+      lc: 'Grobov does not haggle: the debt drops by {n} cr. He remembers who brought it. The mechanic found out and stays away.', // draft
     },
     wave1: {
       title: 'The list', // draft

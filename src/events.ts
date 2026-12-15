@@ -5,18 +5,18 @@
 //  yet the choice leaves only a log line and a flag in `state.evFlags` (the endings of п.7 will read them).
 //  Story mode only. Reward sizes are drafts in parts of the weekly payment (PM recounts them by the sim).
 // =====================================================================
-import { DEBT, ITEM_TYPES, MAX_HEAT, RARE_FINDS, VALUE } from './data';
+import { DEBT, ITEM_TYPES, MAX_HEAT, RARE_FINDS, START, TICKET, VALUE } from './data';
 import { itemRef, tx } from './i18n';
 import type { Tx, TxParams } from './i18n';
 import { pickRandom } from './rng';
 import type { Rng } from './rng';
-import { addLog, createItem } from './state';
+import { addLog, capPaymentByDebt, createItem, reduceDebt } from './state';
 import type { GameState, Item } from './types';
 
 /** Reward sizes in parts of the weekly payment (drafts). */
 export const EVENT_REWARD = { small: 0.25, medium: 0.5, large: 1 } as const;
 
-export type EventId = 'courier' | 'mechanic1' | 'ticket' | 'wave1' | 'agent' | 'grobovJob' | 'chip' | 'mechanic2' | 'list';
+export type EventId = 'courier' | 'mechanic1' | 'mechanic1b' | 'mechanic1c' | 'ticket' | 'wave1' | 'agent' | 'grobovJob' | 'chip' | 'mechanic2' | 'list';
 export type ChoiceId = 'a' | 'b' | 'c';
 
 export interface EventChoice {
@@ -62,6 +62,29 @@ const seatValue = (state: GameState): number => DEBT.seatBase + DEBT.seatPerDay 
 /** What an item fetches as it is: the clean price by its condition. */
 const itemValue = (item: Item): number => Math.round(ITEM_TYPES[item.t].basePrice * (VALUE.conditionFloor + VALUE.conditionSpan * item.cond / 100));
 
+/**
+ * Task 49: the day the debt is forecast to close at the pace of the run so far (`state.day` — it is closed,
+ * Infinity — never at this pace). Pace = debt paid off + credits gained, per day played: the weekly payments are
+ * paid out of the income, so they are inside it. Money in hand counts against the debt. The sim uses the same function.
+ */
+export function debtForecast(state: GameState): number {
+  if (state.debt <= 0) {
+    return state.day;
+  }
+  const start = state.debt > DEBT.start ? DEBT.legacyStart : DEBT.start; // saves before the debt update start from legacyStart
+  const days = Math.max(1, state.day - 1);
+  const pace = (Math.max(0, start - state.debt) + state.credits - START.credits) / days;
+  const need = state.debt - state.credits;
+  if (need <= 0) {
+    return state.day;
+  }
+  return pace > 0 ? state.day + Math.ceil(need / pace) : Infinity;
+}
+
+/** "Not in time": the debt is open and the forecast closes it later than the shuttle minus the margin. */
+export const notInTime = (state: GameState): boolean =>
+  state.debt > 0 && debtForecast(state) > DEBT.shuttleDay - TICKET.forecastMargin;
+
 export const EVENTS: readonly EventDef[] = [
   {
     id: 'courier', window: [4, 6],
@@ -80,11 +103,40 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: 'ticket', window: [13, 15],
+    id: 'mechanic1b', window: [16, 18],
+    choices: [
+      { id: 'a', apply: state => { addFlag(state, 'mechanicTrust', 1); return none(); } },
+      { id: 'b', apply: state => { setFlag(state, 'askedFather', true); return none(); } },
+      { id: 'c', apply: none },
+    ],
+  },
+  {
+    id: 'mechanic1c', window: [23, 26],
+    choices: [
+      { id: 'a', apply: state => { setFlag(state, 'ticketHint', true); return none(); } },
+      { id: 'b', apply: state => { addFlag(state, 'mechanicTrust', 1); return none(); } },
+      { id: 'c', apply: state => { setFlag(state, 'refusedHelp', true); return none(); } },
+    ],
+  },
+  {
+    // E3′ (task 49): by the canon from day 30 and only for those who are not in time; the old save that played E3 on days 13–15 keeps its record.
+    id: 'ticket', window: [30, 38],
+    cond: notInTime,
     choices: [
       { id: 'a', apply: state => { setFlag(state, 'ticket', 'keep'); return none(); } },
-      { id: 'b', apply: state => { setFlag(state, 'ticket', 'refuse'); return none(); } },
-      { id: 'c', apply: state => { setFlag(state, 'ticket', 'sold'); addFlag(state, 'grobovFavor', 1); return give(state, 'medium'); } },
+      { id: 'b', apply: state => { setFlag(state, 'ticket', 'refuse'); setFlag(state, 'mechanicLeft', true); return none(); } },
+      {
+        id: 'c',
+        apply: state => {
+          const n = Math.round(state.debt * TICKET.sellShare);
+          reduceDebt(state, n);
+          capPaymentByDebt(state);
+          setFlag(state, 'ticket', 'sold');
+          addFlag(state, 'grobovFavor', 1);
+          setFlag(state, 'mechanicTrust', 0);
+          return { n };
+        },
+      },
     ],
   },
   {
@@ -148,9 +200,9 @@ export const EVENTS: readonly EventDef[] = [
   },
   {
     id: 'mechanic2', window: [45, 47],
-    cond: state => state.evFlags.agent !== 'sold',
+    cond: state => state.evFlags.agent !== 'sold' && !state.evFlags.mechanicLeft,
     choices: [
-      { id: 'a', apply: state => { setFlag(state, 'mechanicTrust', true); return none(); } },
+      { id: 'a', apply: state => { addFlag(state, 'mechanicTrust', 1); return none(); } },
       { id: 'b', apply: none },
       { id: 'c', apply: state => { addFlag(state, 'grobovFavor', 1); setFlag(state, 'mechanicGone', true); return none(); } },
     ],
