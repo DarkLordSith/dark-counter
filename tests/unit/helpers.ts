@@ -55,6 +55,8 @@ export function makeState(overrides: Partial<GameState> = {}): GameState {
     st: overrides.st ?? freshStats(1),
     fd: overrides.fd ?? freshFameDay(overrides.fame ?? 20),
     dev: overrides.dev ?? noDevices(),
+    events: overrides.events ?? {},
+    evFlags: overrides.evFlags ?? {},
   };
   setState(state);
   return state;

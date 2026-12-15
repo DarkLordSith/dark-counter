@@ -353,6 +353,100 @@ export const EN: Dict = {
     craftedAi: ' Looks like the AI moved into the new build.',
     loaded: 'Save loaded: day {day}, {credits} cr.',
   },
+  /** Story events (task 46): the scene, three choices and one result line for each. */
+  ev: {
+    courier: {
+      title: 'Night courier', // draft
+      text: 'A knock on the shutter at night. A courier, hand bloody. "Hide this box till morning. Your father used to."', // draft
+      a: 'Hide it', // draft
+      b: 'Turn them away', // draft
+      c: 'Call security', // draft
+      la: 'The box is under the counter. The courier will collect it in the morning and pay.', // draft
+      lb: 'The shutter slams. Footsteps fade into the dark.', // draft
+      lc: 'Security takes the courier away. That look stays with you for a long time.', // draft
+      pay: 'The courier left payment: {item}.', // draft
+    },
+    mechanic1: {
+      title: 'A neighbor for tea', // draft
+      text: 'The mechanic next door sets a flask on the counter. "Your dad was a good man. He also kept the wrong company. Don\'t ask what he carried."', // draft
+      a: 'Ask anyway', // draft
+      b: 'Help with a repair', // draft
+      c: 'Laugh it off', // draft
+      la: 'The mechanic clams up. Only: "Ask the chips what they remember." A heavy day.', // draft
+      lb: 'You fiddle with a relay till night. The mechanic slips you {n} cr. "for tea".', // draft
+      lc: 'A warm pause. The flask stays on the counter.', // draft
+    },
+    ticket: {
+      title: 'Father\'s ticket', // draft
+      text: 'The mechanic puts a crumpled ticket with your father\'s name on the counter. "Found it in his jacket. Don\'t know what to do with it. Know it\'s worth a lot."', // draft
+      a: 'Keep it', // draft
+      b: 'Refuse', // draft
+      c: 'Sell it to Grobov', // draft
+      la: 'The ticket with your father\'s name sits in a drawer. At the ramp they may ask about papers like this.', // draft
+      lb: 'The mechanic tucks the ticket back into his jacket. "Ask, and it\'s yours."', // draft
+      lc: 'Grobov does not haggle: {n} cr. on the spot. He remembers who brought it.', // draft
+    },
+    wave1: {
+      title: 'The list', // draft
+      text: 'The queue at the board window wraps around the corner. Someone is already haggling for a spot on the list.', // draft
+      a: 'Sign up', // draft
+      b: 'Skip it', // draft
+      c: 'Cash in on the panic', // draft
+      la: 'A fee of {n} cr. You\'re on the list.', // draft
+      lb: 'The queue crawls on without you.', // draft
+      lc: 'Panicked buyers pay any price: +{n} cr. Patrols notice that.', // draft
+    },
+    agent: {
+      title: 'Corporate agent', // draft
+      text: 'A man in a clean jumpsuit, far too clean for the lower deck. "We know who visits you. Tell us about your neighbor, get a seat."', // draft
+      a: 'Agree', // draft
+      b: 'Refuse', // draft
+      c: 'Tell Grobov', // draft
+      la: 'The agent leaves {n} cr. and goes. He can\'t give a seat: Grobov sells them. The neighbor won\'t come by again.', // draft
+      lb: 'The agent leaves without a word. His kind remember.', // draft
+      lc: 'Grobov smirks: "Nice when people remember whose debts these are." The corporation will remember too.', // draft
+    },
+    grobovJob: {
+      title: 'A job from Grobov', // draft
+      text: 'Grobov at the counter. "One crate, to Port 3. Don\'t open it. I\'ll pay like it\'s honest work."', // draft
+      a: 'Take it', // draft
+      b: 'Decline', // draft
+      c: 'Ask what\'s inside', // draft
+      la: 'The crate is delivered. Grobov counts out {n} cr. and softens.', // draft
+      lb: 'Grobov nods, coldly. Payments by the letter now.', // draft
+      lc: 'Grobov pays {n} cr. and adds quietly: "You don\'t want to know about the chips."', // draft
+    },
+    chip: {
+      title: 'The chip woke up', // draft
+      text: 'A chip in the stock is blinking. A quiet voice, a scrap of a phrase: "...don\'t show them, kid...". Your father used to call you that.', // draft
+      a: 'Shut it off', // draft
+      b: 'Listen', // draft
+      c: 'Sell it as is', // draft
+      la: 'The chip in the {item} goes dark. Silence.', // draft
+      lb: 'Another scrap: "...the key is where we used to repair...". The chip falls silent, glowing brighter.', // draft
+      lc: 'The {item} goes for {n} cr. The buyer says nothing.', // draft
+    },
+    mechanic2: {
+      title: 'The mechanic\'s advice', // draft
+      text: 'The mechanic lowers his voice: "Grobov won\'t let people who know too much leave. If you want the shuttle, ask fewer questions."', // draft
+      a: 'Trust him', // draft
+      b: 'Don\'t buy it', // draft
+      c: 'Tell Grobov', // draft
+      la: 'The mechanic nods: "Look for the papers among those who fix tickets." Remember that.', // draft
+      lb: 'The mechanic is offended. He\'ll come by less.', // draft
+      lc: 'Grobov is pleased. The mechanic vanishes from the station that night.', // draft
+    },
+    list: {
+      title: 'A spare seat', // draft
+      text: 'The old woman from the next stall stands at your counter with empty hands. "They say you have a seat. I need the last flight."', // draft
+      a: 'Give her your seat', // draft
+      b: 'Refuse', // draft
+      c: 'Sell it', // draft
+      la: 'The old woman leaves with your seat. You can buy a new one at the day\'s price.', // draft
+      lb: 'The shutter stays closed. The footsteps fade slowly.', // draft
+      lc: 'The seat goes for {n} cr. The old woman counts them for a long time.', // draft
+    },
+  },
   evac: {
     wave1: 'Deck board: "Evacuation wave 1. List on request. Few seats."', // draft
     wave2: 'Wave 2 has left. The deck is quieter than yesterday.', // draft

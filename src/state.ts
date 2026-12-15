@@ -84,6 +84,8 @@ export function createGame(mode: Mode, rng: Rng): GameState {
     cr: 0,
     fd: freshFameDay(FAME.start),
     dev: noDevices(),
+    events: {},
+    evFlags: {},
   };
   // day 1 is the first day of the station week: a quiet start
   game.cn = customersToday(game).count;
@@ -324,6 +326,9 @@ export function migrate(data: SavedGame | null, rng: Rng = gameRng): GameState |
   data.fd ??= freshFameDay(data.fame);
   // Task 43: no check devices in an older save.
   data.dev ??= noDevices();
+  // Task 46: no story events were seen in an older save.
+  data.events ??= {};
+  data.evFlags ??= {};
   // Before modes every save was the story; an unknown or locked mode is read as story too.
   if (!(PLAYABLE_MODES as readonly unknown[]).includes(data.mode)) {
     data.mode = 'story';
