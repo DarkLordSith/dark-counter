@@ -225,7 +225,7 @@ export const RU = {
     menuModes: 'Режимы',
     current: 'сейчас',
     progress: 'День {day} · долг {debt}',
-    finished: 'Финал: {ending} · день {day}',
+    finished: 'Финал, день {day}: {ending}',
     paidOff: 'Долг закрыт · день {day}',
     continue: 'Продолжить',
     start: 'Начать',

@@ -208,7 +208,7 @@ export const EN: Dict = {
     menuModes: 'Modes',
     current: 'now',
     progress: 'Day {day} · debt {debt}',
-    finished: 'Ending: {ending} · day {day}',
+    finished: 'Ending, day {day}: {ending}',
     paidOff: 'Debt paid · day {day}',
     continue: 'Continue',
     start: 'Start',
