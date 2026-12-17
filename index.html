@@ -50,6 +50,14 @@
   <div class="mbtns" id="winbtns"></div>
 </section>
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<!-- the intro slideshow (task 53): over everything, before Day 0 of a new "Начало конца" game -->
+<section class="slides" id="slides" role="dialog" aria-modal="true" aria-label="" hidden>
+  <canvas class="slide-cv" id="slidecv" width="160" height="100" aria-hidden="true"></canvas>
+  <p class="slide-text" id="slidetext" role="status"></p>
+  <div class="slide-bar"><span class="slide-dots" id="slidedots"></span>
+    <button class="btn" id="slideskip" type="button" data-a="slideskip"></button>
+    <button class="btn pri" id="slidenext" type="button" data-a="slidenext"></button></div>
+</section>
 <!-- the blackout between Day 0 and day 1 (task 51); taps go through it -->
 <div class="fade" id="fade" aria-hidden="true" hidden></div>
 
