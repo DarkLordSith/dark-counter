@@ -12,6 +12,7 @@ import {
 } from './data';
 import { customersToday } from './day';
 import { isDay0Value, startDay0 } from './day0';
+import { readHints } from './hintsave';
 import { browserStore } from './profile';
 import type { BulkCategory } from './data';
 import type { Actor, FameDay, GameState, Item, ItemKnowledge, ItemType, KeyValueStore, Mode, RunStats, SavedGame, UiState } from './types';
@@ -111,6 +112,7 @@ export const freshStats = (day: number): RunStats => ({ from: day, dc: null, ear
 export function newGame(mode: Mode = 'story'): void {
   state = createGame(mode, gameRng);
   startDay0(state); // task 51: a new game opens on Day 0; createGame stays day 1 as it is
+  state.hn = { seen: [] }; // task 52: and it gets the first-time hints
   actorReset();
   ui.tab = 'deal';
   ui.morning = false;
@@ -348,6 +350,15 @@ export function migrate(data: SavedGame | null, rng: Rng = gameRng): GameState |
   // Task 51: an older save has no Day 0 (the field stays absent); a value this build does not know is dropped.
   if (data.d0 !== undefined && !isDay0Value(data.d0)) {
     delete data.d0;
+  }
+  // Task 52: an older save has no hints (the field stays absent); ids this build does not know are dropped.
+  if (data.hn !== undefined) {
+    const hints = readHints(data.hn);
+    if (hints) {
+      data.hn = hints;
+    } else {
+      delete data.hn;
+    }
   }
   // Before modes every save was the story; an unknown or locked mode is read as story too.
   if (!(PLAYABLE_MODES as readonly unknown[]).includes(data.mode)) {

@@ -173,6 +173,9 @@ export interface Day0Run {
   no?: 'dear' | 'refused';
 }
 
+/** Task 52: the first-time hints from Yakov (hints.ts). */
+export type HintId = 'payment' | 'stolen' | 'broken' | 'evening' | 'device';
+
 export interface GameState {
   day: number;
   /** Customers served today. */
@@ -252,6 +255,8 @@ export interface GameState {
    * Absent in saves before it: such games never see Day 0.
    */
   d0?: Day0Run | 'done' | 'skipped';
+  /** Task 52: first-time hints ("hints"): the ones already closed and the one on the screen. Absent in saves before it: no hints there. */
+  hn?: { seen: HintId[]; now?: HintId };
 }
 
 /** What moved the fame today: shown the next morning, then reset. */
@@ -305,6 +310,8 @@ export interface Profile {
   tapped: boolean;
   /** Interface language chosen in ☰ (task 34); null — the system language. */
   lang: Lang | null;
+  /** Task 52: show the first-time hints (☰ switch). */
+  hints: boolean;
 }
 
 /** Endings: left, stayed, evicted, and the three of task 50: ticket, betray, takeover. */

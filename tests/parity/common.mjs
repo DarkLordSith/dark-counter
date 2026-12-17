@@ -56,7 +56,7 @@ export const deterministicInit = (seed, presetSave = null) => `(() => {
   // with a lit tile, since V2.3 the window. In it the moves are the bench actions, the
   // neighbour item (sel) and "__closebench" (the lit tile toggled off / the window's ✕).
   // UI_ONLY moves have no twin in older builds and change no game state: never pressed.
-  const UI_ONLY = new Set(['filter', 'offerbench', 'benchnav', 'benchback', 'lang']);
+  const UI_ONLY = new Set(['filter', 'offerbench', 'benchnav', 'benchback', 'lang', 'hintok', 'hints']);
   window.__benchView = () => {
     const win = document.getElementById('win');
     if (win && !win.hidden && win.querySelector('[data-a="bench"]')) {

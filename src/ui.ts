@@ -39,6 +39,7 @@ import {
 import type { CollateralPlan, FameReport, MorningReport } from './economy';
 import { isPlayable, loadProfile, recordEnding, recordHotspotTap, saveProfile } from './profile';
 import { hitTest } from './hotspots';
+import { closeHint, syncHints } from './hints';
 import { isOnHeap, onSceneClick, paintIcons, playDigFx, pressHotspot, scenePoint, setHotspotHints } from './scene';
 import {
   actor, actorAtCounter, actorEnter, actorReset, addLog, exportSaveCode, findItem, importSaveCode, newGame, persistence, readSlot, saveGame, setState, state, ui,
@@ -976,8 +977,45 @@ function directDay0(): void {
   }
 }
 
+/* ---------- first-time hints (task 52) ---------- */
+
+/** A hint was closed by the last tap: the next one waits for the player's next move. */
+let hintHold = false;
+
+/** A window or a modal over the game. The Mac tab window is the game itself. */
+const hintBusy = (): boolean => !byId('modal').hidden || (isWindowOpen() && !isWindowOpen('pane'));
+
+/** Draws Yakov's card as the rules say; called after every render and when a window opens or closes. */
+function renderHint(): void {
+  if (syncHints(state, { enabled: profile.hints, busy: hintBusy(), hold: hintHold, figure: actor })) {
+    saveGame();
+  }
+  const tip = byId('tip');
+  const id = state.hn?.now;
+  tip.hidden = !id || hintBusy() || state.where === 'junk';
+  if (!id) {
+    return;
+  }
+  const html = `<canvas width="24" height="24" data-face="${DAY0.yakovSeed}" aria-hidden="true"></canvas><span role="status"><b>${t('tips.from')}.</b> ${t(`tips.text.${id}`)}</span>${iconSvg('close')}`;
+  if (tip.dataset.html !== html) {
+    tip.dataset.html = html;
+    tip.innerHTML = html;
+    tip.title = t('tips.close');
+    paintIcons();
+  }
+}
+
+/** Windows and the modal open and close without a render too (✕, Esc): the hint follows them. */
+function trackHints(): void {
+  const observer = new MutationObserver(renderHint);
+  for (const id of ['modal', 'win']) {
+    observer.observe(byId(id), { attributes: true, attributeFilter: ['hidden', 'data-id'] });
+  }
+}
+
 /** A figure arrived or left (scene.ts). */
 export function onSceneSettled(): void {
+  renderHint();
   directDay0();
   renderSceneOverlay();
   renderPane();
@@ -993,6 +1031,7 @@ export function render(): void {
   setJunkAmbience(0);
   saveGame();
   noteProgress();
+  renderHint();
 }
 
 /* =====================================================================
@@ -1045,6 +1084,7 @@ function openMenu(): void {
     <button class="btn menu-item" data-a="modes">${t('mode.menuModes')}</button>
     <button class="btn menu-item" data-a="music" aria-pressed="${audio.on}">${t('hud.music')}: ${audio.on ? t('hud.on') : t('hud.off')}</button>
     <button class="btn menu-item" data-a="sounds" aria-pressed="${audio.sfx}">${t('hud.sounds')}: ${audio.sfx ? t('hud.on') : t('hud.off')}</button>
+    <button class="btn menu-item" data-a="hints">${t(profile.hints ? 'tips.hide' : 'tips.show')}</button>
     ${langRow()}
     <button class="btn menu-item" data-a="savemenu">${t('hud.save')}</button>
     <div class="mbtns"><button class="btn" data-a="close">${t('hud.close')}</button></div>`;
@@ -1535,7 +1575,7 @@ const isDevice = (value: string | undefined): value is Device => (DEVICE_NAMES a
 const DAY0_ACTIONS = new Set([
   'd0next', 'd0check', 'd0ask', 'd0take', 'd0refuse', 'd0skip', 'adj', 'tab', 'close',
   'menu', 'fame', 'music', 'sounds', 'lang', 'savemenu', 'copysave', 'loadsave', 'savefile', 'loadfile',
-  'modes', 'mode-go', 'mode-reset', 'mode-reset-yes',
+  'modes', 'mode-go', 'mode-reset', 'mode-reset-yes', 'hints',
 ]);
 
 /** Day 0 is over, day 1 is under it: passed, Yakov walks out; skipped, the shop is empty at once. */
@@ -1788,6 +1828,15 @@ const ACTIONS: Record<string, ActionHandler> = {
     toggleSfx();
     openMenu();
   },
+  // first-time hints (task 52): the switch is in the profile, the card is closed by a tap on it
+  hints: () => {
+    profile.hints = !profile.hints;
+    saveProfile(profile);
+    openMenu();
+  },
+  hintok: () => {
+    hintHold = closeHint(state);
+  },
   // RU / EN (task 34): the choice goes into the profile, the screen is drawn again in the new language
   lang: value => {
     if (isLang(value)) {
@@ -1901,6 +1950,9 @@ function onClick(event: MouseEvent): void {
 /** One action (a button's data-a / data-v, or a scene hotspot): the rule, then the screen follows it. */
 function runAction(action: string, value: string | undefined): void {
   const handler = Object.hasOwn(ACTIONS, action) && (!day0Of(state) || DAY0_ACTIONS.has(action)) ? ACTIONS[action] : null;
+  if (action !== 'hintok') {
+    hintHold = false;
+  }
   const debtBefore = state.debt;
   const modeBefore = state.mode;
   const game = state;
@@ -2024,6 +2076,7 @@ function onKeyDown(event: KeyboardEvent): void {
 
 export function bindEvents(): void {
   initWindows();
+  trackHints();
   document.addEventListener('click', onClick);
   document.addEventListener('input', event => {
     if (event.target instanceof HTMLElement && event.target.id === 'offer') {
