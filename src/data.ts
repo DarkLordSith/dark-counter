@@ -312,6 +312,9 @@ export const RENT = {
 export const LEGACY_RENT_PERIOD = 3;
 export const LANDLORD_SEED = 777;
 
+/** Task 51: Day 0. The buyer offers `offer` for the father's player and takes any price up to `cap`. None of it reaches the game's money. */
+export const DAY0 = { offer: 60, cap: 90, yakovSeed: 778, buyerSeed: 4 };
+
 // Landlord takes goods at a share of their true value, stolen goods first.
 export const COLLATERAL = { stolenRate: 0.5, cleanRate: 0.6, minValue: 5, heatReliefPerStolen: 2 };
 

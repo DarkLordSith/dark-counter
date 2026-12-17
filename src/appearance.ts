@@ -2,9 +2,9 @@
 //  appearance.ts — a customer's look from a seed. Pure: used both by the
 //  rules (human or robot name) and by the scene (drawing).
 // =====================================================================
-import { LANDLORD_SEED } from './data';
+import { DAY0, LANDLORD_SEED } from './data';
 import { CHARACTER, COLOR, CUSTOMER_TONES } from './palette';
-import type { Appearance, LandlordLook } from './types';
+import type { Appearance, CustomerLook, LandlordLook } from './types';
 
 /** Deterministic PRNG (Park–Miller) so a seed always gives the same result. */
 export function seededRandom(seed: number): () => number {
@@ -29,10 +29,30 @@ const LANDLORD_LOOK: LandlordLook = {
   eye: COLOR.red,
 };
 
+/** Yakov (task 51): always the same old mechanic — grey hair, work jacket, an eyepiece. */
+const YAKOV_LOOK: CustomerLook = {
+  kind: 'human',
+  skin: CUSTOMER_TONES.skins[0],
+  hair: COLOR.dim,
+  style: 0,
+  jacket: CUSTOMER_TONES.jackets[0][0],
+  jdark: CUSTOMER_TONES.jackets[0][1],
+  shirt: CUSTOMER_TONES.shirts[0],
+  trim: CUSTOMER_TONES.trims[0],
+  eye: CUSTOMER_TONES.eyes[0],
+  acc: 3,
+  pads: true,
+  metal: CUSTOMER_TONES.metals[0],
+  metal2: CUSTOMER_TONES.darkMetals[0],
+};
+
 /** Customer look from a seed: kind 'human' | 'android' | 'box' | 'dome' | 'landlord'. */
 export function appearanceFor(seed: number): Appearance {
   if (seed === LANDLORD_SEED) {
     return LANDLORD_LOOK;
+  }
+  if (seed === DAY0.yakovSeed) {
+    return YAKOV_LOOK;
   }
   const random = seededRandom(seed);
   const kindRoll = random();

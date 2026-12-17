@@ -8,6 +8,7 @@ import { appearanceFor, seededRandom } from './appearance';
 import { BELL_AT, HOTSPOTS, LANDLORD_SEED, MAX_HEAT, SHOP_SIGN } from './data';
 import { t } from './i18n';
 import { clockOf } from './day';
+import { day0Of, day0ShowsPlayer } from './day0';
 import type { DigResult } from './economy';
 import { heatMeterRects } from './heatmeter';
 import { GLYPH_ADVANCE, GLYPHS, SIGN_TEXT_Y, signTextX } from './sign';
@@ -504,7 +505,24 @@ const ITEM_SPRITES: Partial<Record<ItemType, (now: number) => Rect[]>> = {
   ],
 };
 
+/** The father's cassette player of Day 0 (task 51): not goods, so not in the catalog. */
+const PLAYER_SPRITE: Rect[] = [
+  [-7, -9, 14, 9, ITEM_COLORS.mid],
+  [-7, -9, 14, 1, SHADE.shine20],
+  [-5, -7, 10, 4, ITEM_COLORS.dark],
+  [-3, -6, 2, 2, ITEM_COLORS.light],
+  [1, -6, 2, 2, ITEM_COLORS.light],
+  [-5, -2, 2, 1, COLOR.amber],
+  [-2, -2, 2, 1, ITEM_COLORS.light],
+  [1, -2, 2, 1, ITEM_COLORS.light],
+  [6, -9, 1, 9, SHADE.shadow20],
+];
+
 function drawItem(type: string, centerX: number, bottomY: number, now: number, infected: boolean): void {
+  if (type === 'player') {
+    fillRects(centerX, bottomY, PLAYER_SPRITE);
+    return;
+  }
   const sprite = ITEM_SPRITES[type as ItemType];
   if (sprite) {
     fillRects(centerX, bottomY, sprite(now));
@@ -758,6 +776,11 @@ function drawShop(now: number): void {
     // the wholesaler (task 36) puts nothing on the counter: his batch is in the pane
     if (customer && (customer.kind === 'sell' || customer.kind === 'buy') && customer.item) {
       drawItem(customer.item.t, COUNTER_X, 68, now, customer.item.k.flaw && customer.item.infected);
+      drawScanLine(now);
+    }
+    const day0 = day0Of(state);
+    if (day0 && day0ShowsPlayer(day0.s)) {
+      drawItem('player', COUNTER_X, 68, now, false);
       drawScanLine(now);
     }
     if (customer && customer.kind !== 'rent') {

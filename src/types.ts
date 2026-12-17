@@ -163,6 +163,16 @@ export interface JunkVisit {
   w?: Item[];
 }
 
+/** Task 51: the steps of Day 0, in order (day0.ts). */
+export type Day0Step = 'yakov' | 'check' | 'found' | 'tip' | 'haggle' | 'sold' | 'grobov' | 'ask' | 'promise';
+
+/** Task 51: Day 0 in progress: the step ("s"), the price the player sold for ("p"), why the buyer is still waiting ("no"). */
+export interface Day0Run {
+  s: Day0Step;
+  p?: number;
+  no?: 'dear' | 'refused';
+}
+
 export interface GameState {
   day: number;
   /** Customers served today. */
@@ -237,6 +247,11 @@ export interface GameState {
   events: Record<string, string>;
   /** Task 46: consequence flags of the events ("event flags"), read by the endings later; also `evDay` — the day of the last choice. */
   evFlags: Record<string, number | string | boolean>;
+  /**
+   * Task 51: Day 0 ("day 0"): the step while it runs, then only the flag — passed or skipped.
+   * Absent in saves before it: such games never see Day 0.
+   */
+  d0?: Day0Run | 'done' | 'skipped';
 }
 
 /** What moved the fame today: shown the next morning, then reset. */

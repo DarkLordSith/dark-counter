@@ -7,12 +7,13 @@
 import { canCallNext } from './actionbar';
 import type { SceneFigure } from './actionbar';
 import { HOTSPOTS } from './data';
+import { day0Of } from './day0';
 import { SHOP } from './palette';
 import type { GameState, Hotspot, PointerKind } from './types';
 
 /** Is the hotspot live in this game moment, for this pointer? */
 export function isLive(spot: Hotspot, state: GameState, figure: SceneFigure, pointer: PointerKind): boolean {
-  if (state.over || state.where === 'junk') {
+  if (state.over || state.where === 'junk' || day0Of(state)) {
     return false; // the junkyard has its own heap zone; after the end the scene is a picture
   }
   switch (spot.when) {

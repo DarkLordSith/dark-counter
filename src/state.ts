@@ -11,6 +11,7 @@ import {
   canBeStolen, canHaveFlaw, CUSTOMERS_PER_DAY, DEBT, FAME, hidesCondition, ITEM_TYPES, ITEM_ODDS, LEGACY_RENT_PERIOD, LOG_LIMIT, PLAYABLE_MODES, RENT, SAVE_CODE_PREFIX, SAVE_CODE_PREFIX_V2, SAVE_KEYS, SAVE_LOG_LINES, START,
 } from './data';
 import { customersToday } from './day';
+import { isDay0Value, startDay0 } from './day0';
 import { browserStore } from './profile';
 import type { BulkCategory } from './data';
 import type { Actor, FameDay, GameState, Item, ItemKnowledge, ItemType, KeyValueStore, Mode, RunStats, SavedGame, UiState } from './types';
@@ -109,6 +110,7 @@ export const freshStats = (day: number): RunStats => ({ from: day, dc: null, ear
 /** Starts a new game as the current one: the scene is empty, the counter tab is open. */
 export function newGame(mode: Mode = 'story'): void {
   state = createGame(mode, gameRng);
+  startDay0(state); // task 51: a new game opens on Day 0; createGame stays day 1 as it is
   actorReset();
   ui.tab = 'deal';
   ui.morning = false;
@@ -343,6 +345,10 @@ export function migrate(data: SavedGame | null, rng: Rng = gameRng): GameState |
   // Task 46: no story events were seen in an older save.
   data.events ??= {};
   data.evFlags ??= {};
+  // Task 51: an older save has no Day 0 (the field stays absent); a value this build does not know is dropped.
+  if (data.d0 !== undefined && !isDay0Value(data.d0)) {
+    delete data.d0;
+  }
   // Before modes every save was the story; an unknown or locked mode is read as story too.
   if (!(PLAYABLE_MODES as readonly unknown[]).includes(data.mode)) {
     data.mode = 'story';

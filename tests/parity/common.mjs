@@ -133,9 +133,14 @@ export const deterministicInit = (seed, presetSave = null) => `(() => {
     const after = __benchView();
     if (before !== null && after && __benchUid() !== before) after.close.click();
   };
+  // Task 51: a new game opens on Day 0, older builds on day 1. The bot skips it (instant, no frames).
+  window.__skipDay0 = () => {
+    if (document.getElementById('modal').hidden) document.querySelector('#hud [data-a="d0skip"]')?.click();
+  };
   window.__botPress = c => {
     showPane();
     press(c);
+    __skipDay0();
     const bench = document.getElementById('modal').hidden ? __benchView() : null;
     if (bench && !botBench) bench.close.click();
     botBench = !!(document.getElementById('modal').hidden ? __benchView() : botBench);
@@ -213,6 +218,8 @@ export async function passModeScreen(page) {
     const story = document.querySelector('#modal:not([hidden]) [data-a="mode-go"][data-v="story"]');
     // no animation step here: the reference must stay on the same frame
     story?.click();
+    // task 51: the new game opens on Day 0
+    document.querySelector('#modal[hidden] ~ #app [data-a="d0skip"], #app [data-a="d0skip"]')?.click();
   });
 }
 

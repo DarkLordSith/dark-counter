@@ -415,6 +415,60 @@ input:focus-visible {
   }
 }
 
+/* ==================== Day 0 (task 51) ==================== */
+
+.hud .d0-skip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.d0-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.d0-lines .hint {
+  margin: 0;
+}
+
+/* The blackout: to black, "День 1", and back. Without motion there is none. */
+.fade {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--display);
+    font-size: var(--fs-px-m);
+    pointer-events: none;
+    animation: day0-fade 2.2s ease-in-out forwards;
+  }
+
+  @keyframes day0-fade {
+    0% {
+      opacity: 0;
+    }
+
+    25%,
+    70% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
 /* ==================== Ticker and tabs ==================== */
 
 .ticker {
@@ -454,6 +508,10 @@ input:focus-visible {
   flex: none;
   display: flex;
   border-bottom: 1px solid var(--line);
+}
+
+.tabs[hidden] {
+  display: none;
 }
 
 .tab {
