@@ -9,7 +9,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { markIosPwa } from './dom';
 import { startScene } from './scene';
-import { bindEvents, renderPane, renderSceneOverlay, startGame } from './ui';
+import { bindEvents, onSceneSettled, startGame } from './ui';
 import { bindDiagnostics } from './diag';
 import { applyStoredFontLab } from './fontlab';
 import { plainSave } from './i18n';
@@ -24,10 +24,7 @@ Object.assign(window, { __dcPlainSave: plainSave });
 
 // continues the last played mode; the very first launch opens the mode screen
 startGame();
-startScene(() => {
-  renderSceneOverlay();
-  renderPane();
-});
+startScene(onSceneSettled);
 
 // Google Fonts serves IBM Plex Mono in unicode subsets, fetched only when a glyph is
 // first drawn. Ask for the Cyrillic of every weight in use (400 text, 500 speech

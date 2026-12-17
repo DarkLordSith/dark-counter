@@ -5,9 +5,10 @@
 import { barAction, chipIsNight, chipLines, mainAction } from './actionbar';
 import type { BarContext } from './actionbar';
 import { customersToday, formatHour, openingHour } from './day';
+import { day0Ask, day0Chance, day0Check, day0Debt, day0Line, day0Next, day0Of, day0Refuse, day0Seed, day0Speaker, day0Take, skipDay0 } from './day0';
 import { audio, playSfx, setJunkAmbience, startSoundOnGesture, toggleMusic, toggleSfx } from './audio';
 import {
-  BENCH_COST, canBeStolen, canHaveFlaw, DEBT, DEVICE_NAMES, DEVICES, fameStars, FLIGHT, hidesCondition, JUNK, HAGGLE, itemCategory, ITEM_TYPES, MARKET, MAX_HEAT, MODES,
+  BENCH_COST, canBeStolen, canHaveFlaw, DAY0, DEBT, DEVICE_NAMES, DEVICES, fameStars, FLIGHT, hidesCondition, JUNK, HAGGLE, itemCategory, ITEM_TYPES, MARKET, MAX_HEAT, MODES,
   PLAYABLE_MODES, RECIPES, RENT, SUPPLIER, waveOf, WHOLESALE,
 } from './data';
 import { customerNameText, detectLang, getLang, isLang, itemName, LANGS, list, setLang, t, text as textOf, tx } from './i18n';
@@ -45,7 +46,7 @@ import {
 import type { Device } from './data';
 import { chooseEvent, choiceEnabled, eventDue } from './events';
 import type { ChoiceId, EventDef, EventId } from './events';
-import type { BuyerCustomer, Customer, GameState, InspectCheck, Item, ItemType, JunkVisit, Mode, Profile, Recipe, RentCustomer, SellerCustomer, StockFilter, Tab, WholesaleCustomer } from './types';
+import type { BuyerCustomer, Customer, Day0Run, GameState, InspectCheck, Item, ItemType, JunkVisit, Mode, Profile, Recipe, RentCustomer, SellerCustomer, StockFilter, Tab, WholesaleCustomer } from './types';
 import { roundTo10 } from './util';
 import { VERSION_LABEL } from './version';
 import { gameRng } from './rng';
@@ -73,7 +74,7 @@ const money = (n: number): string => t('unit.money', { n });
 const customerName = (customer: Customer): string => customer.kind === 'rent' ? t('landlord.name') : customerNameText(customer.name);
 const conditionText = (item: Item): string => item.k.cond ? item.cond + '%' : '?%';
 
-function iconCanvas(type: ItemType, cssClass = '', infected = false): string {
+function iconCanvas(type: ItemType | 'player', cssClass = '', infected = false): string {
   return `<canvas class="${cssClass}" width="28" height="16" data-ico="${type}" data-inf="${infected ? 1 : 0}"></canvas>`;
 }
 
@@ -181,6 +182,11 @@ function paymentStat(): string {
 /** Bottom bar: кр · день/60 · платёж · зап, then ☰. The wanted level is on the scene wall, music in the menu. */
 function renderHud(): void {
   const menu = `<button class="ib" data-a="menu" aria-haspopup="dialog" aria-label="${t('hud.menu')}">${iconSvg('menu')}</button>`;
+  if (day0Of(state)) {
+    // task 51: no numbers yet, "Пропустить" is here on every step
+    byId('hud').innerHTML = `<div class="stats">${hudStat(t('hud.day'), '<b>0</b>')}</div><button class="btn d0-skip" data-a="d0skip">${t('day0.skip')}</button>${menu}`;
+    return;
+  }
   byId('hud').innerHTML = `<div class="stats">${[
     hudStat(t('hud.credits'), `<b>${state.credits}</b>`),
     // the shuttle day goes into the label ("день/60"): the number column keeps two digits
@@ -204,7 +210,12 @@ export function renderSceneOverlay(): void {
   const customer = state.cust;
   const atCounter = actor.phase === 'idle' && customer;
   const bubble = byId('bubble');
-  if (state.where === 'junk' && state.jmsg) {
+  const day0 = day0Of(state);
+  if (day0) {
+    bubble.classList.remove('free', 'rare');
+    bubble.hidden = actor.phase !== 'idle' || actor.seed !== day0Seed(day0);
+    bubble.textContent = textOf(day0Line(day0));
+  } else if (state.where === 'junk' && state.jmsg) {
     bubble.hidden = false;
     bubble.textContent = textOf(state.jmsg);
     bubble.classList.add('free');
@@ -225,7 +236,7 @@ export function renderSceneOverlay(): void {
   const night = chipIsNight(state);
   byId('chip').innerHTML = chipLines(state).map((line, i) => `<span${i === 0 && night ? ' class="m-wear"' : ''}>${line}</span>`).join('');
   const ticker = byId('ticker');
-  ticker.innerHTML = `<b>›</b> ${logLine(state.log[0] || '')}`;
+  ticker.innerHTML = `<b>›</b> ${day0 ? t('day0.ticker') : logLine(state.log[0] || '')}`;
   // addLog(state, ) makes a new array: a new line arrived, even if its text repeats the last one
   if (state.log !== shownLog) {
     if (shownLog) {
@@ -249,6 +260,7 @@ function tabLabels(): [Tab, string][] {
 }
 
 function renderTabs(): void {
+  byId('tabs').hidden = !!day0Of(state);
   byId('tabs').innerHTML = tabLabels()
     .map(([key, label]) => `<button class="tab ${ui.tab === key ? 'on' : ''}" data-a="tab" data-v="${key}">${label}</button>`)
     .join('');
@@ -268,16 +280,23 @@ function priceRow(defaultPrice: number): string {
 const readOffer = (input: HTMLInputElement): number => Math.max(0, parseInt(input.value) || 0);
 
 function updateChanceMeter(): void {
-  const customer = state.cust;
   const input = maybeById<HTMLInputElement>('offer');
-  if (!customer || !input || !maybeById('cval')) {
+  if (!input || !maybeById('cval')) {
     return;
   }
+  if (day0Of(state)) {
+    showChance(day0Chance(readOffer(input)));
+    return;
+  }
+  const customer = state.cust;
   // the price box exists only for a seller or a buyer who was shown an item
-  if (customer.kind === 'rent' || customer.kind === 'bulk' || (customer.kind === 'buy' && !isPresentedBuyer(customer))) {
+  if (!customer || customer.kind === 'rent' || customer.kind === 'bulk' || (customer.kind === 'buy' && !isPresentedBuyer(customer))) {
     return;
   }
-  const chance = perceivedChance(customer, readOffer(input));
+  showChance(perceivedChance(customer, readOffer(input)));
+}
+
+function showChance(chance: number): void {
   byId('cverdict').textContent = t(`verdict.${hunchVerdict(chance)}`);
   byId('cval').innerHTML = chance >= 1 ? t('deal.agrees') : chance <= 0 ? t('deal.offended') : approx(`${Math.round(chance * 100)}%`);
   byId('cbar').style.width = (chance * 100) + '%';
@@ -584,7 +603,41 @@ function bulkPane(customer: WholesaleCustomer): string {
     <div class="hint note">${t('bulk.asIs', { share: Math.round(WHOLESALE.priceShare * 100), max: WHOLESALE.maxItems })}</div>`;
 }
 
+/** Day 0 (task 51): who is speaking, the thing the step is about and one hint. The lines are in the bubble. */
+function day0Pane(run: Day0Run): string {
+  if (actor.phase !== 'idle' || actor.seed !== day0Seed(run)) {
+    return `<div class="hint">${t(actor.phase === 'out' ? 'action.leaving' : 'action.approaching')}</div>`;
+  }
+  const head = `<div class="thead"><div><span class="cname">${t(`day0.speaker.${day0Speaker(run.s)}`)}</span></div></div>`;
+  const hintKey = run.s === 'sold' && run.p === DAY0.offer ? 'firstPrice' : run.s;
+  const hintLine = `<p class="hint">${t(`day0.hint.${hintKey}`)}</p>`;
+  const card = (fact: string): string => `<div class="card deal-item"><span class="tface">${iconCanvas('player', 'midico')}</span><div class="di-body"><div class="rn">${t('day0.player')}</div>${fact}</div></div>`;
+  const defect = `<div class="tags"><span class="tag m-wear">${t('day0.defect')}</span></div>`;
+  let body = '';
+  if (run.s === 'check') {
+    body = card(`<div class="facts"><button class="btn fact" data-a="d0check">${t('day0.scan')} ${UNKNOWN}</button></div>`);
+  } else if (run.s === 'found' || run.s === 'tip') {
+    body = card(defect);
+  } else if (run.s === 'haggle') {
+    // compact as the counter's own haggle: the price and the gut feeling fit an iPhone SE
+    return `${card(defect)}<div class="deal"><div class="ask">${t('day0.offers', { n: `<b class="price">${DAY0.offer}</b>` })}</div>${priceRow(DAY0.offer + 20)}
+      <div class="acts"><button class="btn alt" data-a="d0take">${t('deal.for', { n: DAY0.offer })}</button>
+      <button class="btn" data-a="d0refuse">${t('deal.refuse')}</button></div></div>${hintLine}`;
+  } else if (run.s === 'grobov') {
+    const { debt, payment, days } = day0Debt(state);
+    body = `<div class="card" style="flex-direction:column;gap:2px"><div class="rows">
+      <span>${t('day0.rows.debt')}</span><span class="price"><b>${money(debt)}</b></span>
+      <span>${t('day0.rows.payment')}</span><span class="price">${money(payment)}</span>
+      <span>${t('day0.rows.when')}</span><span>${t('day0.rows.in', { days: tx('plural.days', { n: days }) })}</span></div></div>`;
+  }
+  return `${head}<div class="d0-lines">${body}${hintLine}</div>`;
+}
+
 function dealPane(): string {
+  const day0 = day0Of(state);
+  if (day0) {
+    return day0Pane(day0);
+  }
   if (state.phase === 'evening') {
     return state.where === 'junk' ? junkyardPane() : eveningPane();
   }
@@ -828,7 +881,7 @@ const viewTab = (): Tab => (isDesk() && !isWindowOpen('pane') ? 'deal' : ui.tab)
 function paneSpec(html: string): WindowSpec {
   return {
     id: 'pane',
-    title: tabLabels().find(([tab]) => tab === ui.tab)?.[1] ?? '',
+    title: day0Of(state) ? t('day0.title') : tabLabels().find(([tab]) => tab === ui.tab)?.[1] ?? '',
     wide: ui.tab === 'inv',
     body: `<div class="pane-body">${html}</div>`,
     modal: false,
@@ -848,6 +901,8 @@ export function renderPane(): void {
   refreshBench();
   const html = (PANES[ui.tab] || dealPane)();
   if (isDesk()) {
+    // Day 0 has no hotspots: its window opens by itself whenever nothing else is open
+    wantPane ||= !!day0Of(state) && byId('modal').hidden && !isWindowOpen();
     pane.innerHTML = '';
     if (isWindowOpen('pane')) {
       updateWindow(paneSpec(html));
@@ -885,7 +940,7 @@ function keepChipInView(pane: HTMLElement, left: number): void {
 const barContext = (): BarContext => ({ morning: ui.morning, desk: isDesk() });
 
 /** Main actions that read the price box. */
-const PRICE_ACTIONS = new Set(['offer', 'ask']);
+const PRICE_ACTIONS = new Set(['offer', 'ask', 'd0ask']);
 
 /** The action bar above the HUD: the screen's one main button, a dim hint, or nothing after the end. */
 function renderActionBar(): void {
@@ -906,7 +961,30 @@ function renderActionBar(): void {
   }
 }
 
+/** Day 0 (task 51): the figure at the counter is the one who speaks now — the last one walks out, the next walks in. */
+function directDay0(): void {
+  const run = day0Of(state);
+  if (!run) {
+    return;
+  }
+  ui.tab = 'deal';
+  const seed = day0Seed(run);
+  if (actor.phase === 'empty') {
+    actorEnter(seed);
+  } else if (actor.phase !== 'out' && actor.seed !== seed) {
+    actor.phase = 'out';
+  }
+}
+
+/** A figure arrived or left (scene.ts). */
+export function onSceneSettled(): void {
+  directDay0();
+  renderSceneOverlay();
+  renderPane();
+}
+
 export function render(): void {
+  directDay0();
   renderHud();
   renderSceneOverlay();
   renderTabs();
@@ -962,7 +1040,7 @@ function langRow(): string {
 /** ☰ menu: a sheet over the HUD with the current mode on top, the debt, modes (a new game starts there), music, sounds, the language and save. */
 function openMenu(): void {
   byId('mbox').innerHTML = `<h2>${t(`mode.names.${state.mode}`)}</h2>
-    <button class="btn menu-item" data-a="debt">${t('debt.menuDebt', { debt: state.debt })}</button>
+    ${day0Of(state) ? '' : `<button class="btn menu-item" data-a="debt">${t('debt.menuDebt', { debt: state.debt })}</button>`}
     <button class="btn menu-item fame-item" data-a="fame">${t('fame.menu')} ${fameStarsHtml(state.fame)}</button>
     <button class="btn menu-item" data-a="modes">${t('mode.menuModes')}</button>
     <button class="btn menu-item" data-a="music" aria-pressed="${audio.on}">${t('hud.music')}: ${audio.on ? t('hud.on') : t('hud.off')}</button>
@@ -1256,7 +1334,10 @@ let profile: Profile = loadProfile(null);
 
 /** Puts the actor where the loaded game has it. */
 function syncActor(): void {
-  if (state.cust) {
+  const day0 = day0Of(state);
+  if (day0) {
+    actorAtCounter(day0Seed(day0));
+  } else if (state.cust) {
     actorAtCounter(state.cust.seed);
   } else {
     actorReset();
@@ -1450,6 +1531,37 @@ type ActionHandler = (value: string | undefined) => void | typeof NO_RENDER;
 const isTab = (value: string | undefined): value is Tab => value === 'deal' || value === 'inv' || value === 'craft';
 const isDevice = (value: string | undefined): value is Device => (DEVICE_NAMES as readonly (string | undefined)[]).includes(value);
 
+/** While Day 0 runs, only its own moves and the screen's: nothing that could touch day 1. */
+const DAY0_ACTIONS = new Set([
+  'd0next', 'd0check', 'd0ask', 'd0take', 'd0refuse', 'd0skip', 'adj', 'tab', 'close',
+  'menu', 'fame', 'music', 'sounds', 'lang', 'savemenu', 'copysave', 'loadsave', 'savefile', 'loadfile',
+  'modes', 'mode-go', 'mode-reset', 'mode-reset-yes',
+]);
+
+/** Day 0 is over, day 1 is under it: passed, Yakov walks out; skipped, the shop is empty at once. */
+function leaveDay0(): void {
+  if (state.d0 === 'skipped') {
+    actorReset();
+  } else {
+    actor.phase = 'out';
+  }
+  closeWindowForModal();
+  if (isWindowOpen('pane')) {
+    closeWindow('code');
+  }
+}
+
+function playFade(): void {
+  const fade = byId('fade');
+  fade.textContent = t('day.morningTitle', { day: state.day });
+  fade.hidden = true;
+  void fade.offsetWidth; // restart the animation
+  fade.hidden = false;
+  fade.onanimationend = () => {
+    fade.hidden = true;
+  };
+}
+
 const offerValue = (): number => {
   const input = maybeById<HTMLInputElement>('offer');
   return input ? readOffer(input) : 0;
@@ -1457,6 +1569,33 @@ const offerValue = (): number => {
 
 /** data-a → handler(value). Every handler re-renders unless it returns NO_RENDER. */
 const ACTIONS: Record<string, ActionHandler> = {
+  // Day 0 (task 51)
+  d0next: () => {
+    if (actor.phase === 'idle' && day0Next(state) && state.d0 === 'done') {
+      leaveDay0();
+      playFade();
+    }
+  },
+  d0check: () => {
+    if (actor.phase === 'idle' && day0Check(state)) {
+      actor.scanStart = performance.now();
+    }
+  },
+  d0ask: () => {
+    day0Ask(state, offerValue());
+  },
+  d0take: () => {
+    day0Take(state);
+  },
+  d0refuse: () => {
+    day0Refuse(state);
+  },
+  d0skip: () => {
+    if (skipDay0(state)) {
+      closeModal();
+      leaveDay0();
+    }
+  },
   // counter
   adj: value => {
     const input = byId<HTMLInputElement>('offer');
@@ -1761,7 +1900,7 @@ function onClick(event: MouseEvent): void {
 
 /** One action (a button's data-a / data-v, or a scene hotspot): the rule, then the screen follows it. */
 function runAction(action: string, value: string | undefined): void {
-  const handler = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
+  const handler = Object.hasOwn(ACTIONS, action) && (!day0Of(state) || DAY0_ACTIONS.has(action)) ? ACTIONS[action] : null;
   const debtBefore = state.debt;
   const modeBefore = state.mode;
   const game = state;
@@ -1876,7 +2015,7 @@ function onKeyDown(event: KeyboardEvent): void {
     return;
   }
   if (event.key === 'Enter' && event.target instanceof HTMLElement && event.target.id === 'offer') {
-    const submit = document.querySelector<HTMLElement>('[data-a="offer"],[data-a="ask"]');
+    const submit = document.querySelector<HTMLElement>('[data-a="offer"],[data-a="ask"],[data-a="d0ask"]');
     if (submit) {
       submit.click();
     }

@@ -578,6 +578,56 @@ export const EN: Dict = {
     night: 'NIGHT',
     closed: 'CLOSED',
   },
+  day0: {
+    title: 'Day 0', // draft
+    chip: 'DAY 0', // draft
+    ticker: "Station, Ring B. Your father's shop.", // draft
+    skip: 'Skip', // draft
+    next: 'Next', // draft
+    check: 'Check the player', // draft
+    question: '“Why do you care?”', // draft
+    open: "Open your father's shop", // draft
+    player: "Father's player", // draft
+    speaker: {
+      yakov: 'Yakov', // draft
+      buyer: 'Buyer', // draft
+      grobov: 'Grobov the Moneylender', // draft
+    },
+    line: {
+      yakov: 'So you are his. Two months on the station, and Grobov has already asked when you would land.', // draft
+      check: "It was your father's. See what's wrong with it before you sell it to anyone.", // draft
+      found: 'The head drifts. Better to learn it now than from a buyer.', // draft
+      tip: 'Never take the first price. Your father never did.', // draft
+      haggle: 'A tape player, still alive? I’ll give {n} cr.', // draft
+      dear: 'Bit steep, it has a fault. Name another.', // draft
+      refused: 'Fine, no rush. Think it over.', // draft
+      sold: 'Deal. {n} cr.', // draft
+      grobov: 'My condolences. Your father owed me. Now you do.', // draft
+      ask: 'If you get stuck, I’m two bays down. Any hour.', // draft
+      promise: 'I promised.', // draft
+    },
+    hint: {
+      yakov: "Your father's friend. He'll show you how things work here.", // draft
+      check: 'A check shows what you can’t see on the counter.', // draft
+      found: 'A fault knocks the price down. Know your goods before you haggle.', // draft
+      tip: 'A buyer is coming. You can name your own price.', // draft
+      haggle: 'Hunch says if they’ll agree. A no is free.', // draft
+      firstPrice: 'Sold at the first price. Next time try asking for more.', // draft
+      sold: 'Sold above the first price. That is haggling.', // draft
+      grobov: 'Short on a payment? You can ask for more time or pay in goods.', // draft
+      ask: 'From here the shop is yours.', // draft
+      promise: 'Cash, stock and customers start on day 1.', // draft
+    },
+    scan: 'Scan', // draft
+    defect: 'fault', // draft
+    offers: 'Offers {n}', // draft
+    rows: {
+      debt: "Father's debt", // draft
+      payment: 'First payment', // draft
+      when: 'Due', // draft
+      in: 'in {days}, then weekly', // draft
+    },
+  },
   hotspot: {
     shelves: 'Stock',
     terminal: 'Crafting',

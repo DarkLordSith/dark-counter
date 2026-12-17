@@ -9,8 +9,9 @@
 // =====================================================================
 import { t } from './i18n';
 import { clockOf } from './day';
+import { day0Of } from './day0';
 import { bulkStock, canSellBatch, cartItems, cartTotal, isLandlordDue, isPresentedBuyer, planCollateral } from './economy';
-import type { Actor, GameState, Tab } from './types';
+import type { Actor, Day0Step, GameState, Tab } from './types';
 
 
 export type MainAction =
@@ -56,6 +57,25 @@ export interface BarContext {
   desk?: boolean;
 }
 
+/** Day 0 (task 51): the step's one button; while a figure walks, the usual hint. */
+function day0Action(step: Day0Step, actor: SceneFigure): MainAction {
+  if (actor.phase !== 'idle') {
+    return hint(t(actor.phase === 'out' ? 'action.leaving' : 'action.approaching'));
+  }
+  switch (step) {
+    case 'check':
+      return button('d0check', t('day0.check'));
+    case 'haggle':
+      return button('d0ask', t('action.ask'));
+    case 'ask':
+      return button('d0next', t('day0.question'));
+    case 'promise':
+      return button('d0next', t('day0.open'));
+    default:
+      return button('d0next', t('day0.next'));
+  }
+}
+
 /**
  * The main action of the screen. Only "Позвать следующего" works from any tab
  * (as the scene button did); the others need the "Прилавок" / evening pane,
@@ -64,6 +84,10 @@ export interface BarContext {
 export function mainAction(state: GameState, actor: SceneFigure, tab: Tab, context: BarContext = {}): MainAction {
   if (state.over) {
     return { kind: 'none' };
+  }
+  const day0 = day0Of(state);
+  if (day0) {
+    return day0Action(day0.s, actor);
   }
   if (state.phase === 'evening') {
     if (tab !== 'deal') {
@@ -125,6 +149,9 @@ export function mainAction(state: GameState, actor: SceneFigure, tab: Tab, conte
 export function chipLines(state: GameState): string[] {
   if (state.over) {
     return [t('day.closed')];
+  }
+  if (day0Of(state)) {
+    return [t('day0.chip')];
   }
   const clock = clockOf(state);
   if (state.phase === 'evening') {
