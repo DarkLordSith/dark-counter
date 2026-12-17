@@ -295,5 +295,5 @@ describe('the balance bot with the wholesaler (short run; the criteria are for 1
     expect(owner.saleIncomeWeek!).toBeGreaterThanOrEqual(3200);
     const careful = runSim(150, STRATEGIES.careful);
     expect(careful.endings.evicted).toBeLessThanOrEqual(10);
-  });
+  }, 30_000); // two runs of 150 seeds: ~2–3 s here, but over the default 5 s on a slow CI runner
 });
