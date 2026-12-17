@@ -264,10 +264,23 @@ export const EN: Dict = {
   },
   ending: {
     left: { title: 'Got Out', line: 'The last shuttle is leaving — and you\'re on it.', lineEarly: 'The cargo run left in the night. You\'re on board. Day {day}.', lineEarlyWave: 'The wave {n} freighter left overnight. You\'re aboard. Day {day}.' }, // draft: lineEarly, lineEarlyWave
-    stayed: { title: 'Stayed Behind', line: 'The last shuttle left without you.' },
+    stayed: { title: 'Stayed Behind', line: 'The last shuttle left without you.', lineTicket: 'The patrol took the ticket. The shuttle left without you.' }, // draft
     evicted: { title: 'Evicted', line: 'Nothing to pay with. Grobov sealed the shop.' },
-    betray: { title: 'Turned Grobov In', line: 'The patrol took Grobov away.' },
-    takeover: { title: 'Took His Place', line: 'Now you collect the debts.' },
+    betray: { title: 'Turned Grobov In', line: 'The patrol led Grobov away. The deck is quiet, and the debt is nobody\'s now.' }, // draft
+    takeover: { title: 'Took His Place', line: 'Grobov leaves you the ledger and boards the shuttle. Now you collect the debts.' }, // draft
+    ticket: { title: 'Flying on Someone Else\'s Ticket', line: 'Your father\'s name opened the ramp. For now.', lineDebt: 'The ticket held. The debt stayed on the station, and so did Grobov.' }, // draft
+  },
+  ticket: {
+    fly: 'Fly on the ticket', // draft
+    askTitle: 'Fly on the ticket?', // draft
+    source: 'A cargo flight leaves tonight. The ticket is in your father\'s name, no seat needed.', // draft
+    risk: 'Chance of failure: {n}%', // draft
+    locked: 'While Grobov\'s lists hold, they\'ll spot your father\'s name at once.', // draft
+    chaos55: 'Queues at the ramp. Grobov\'s lists are coming apart, but the patrol still reads names.', // draft
+    chaos59: 'A crush at the ramp. Nobody\'s reading names. Lose yourself in the crowd and you might make it.', // draft
+    debtBonus: 'Debtors have it easier in the crush: Grobov has no time for you now.', // draft
+    fail: 'The patrol checked the name against a list. They took the ticket.', // draft
+    failTitle: 'They took the ticket', // draft
   },
   final: {
     leave: 'Leave tonight', // draft
@@ -465,6 +478,18 @@ export const EN: Dict = {
       la: 'The old woman leaves with your seat. You can buy a new one at the day\'s price.', // draft
       lb: 'The shutter stays closed. The footsteps fade slowly.', // draft
       lc: 'The seat goes for {n} cr. The old woman counts them for a long time.', // draft
+    },
+    last: {
+      title: 'The last evening', // draft
+      text: 'The last evening. The deck board has gone dark. Grobov stands in the shop doorway, hands in his pockets. "Well. The shuttle\'s almost here. Decide."', // draft
+      patrol: 'Patrol boots on the deck. They\'re asking about chips.', // draft
+      offer: '"I\'m getting old. Want it? Take the ledger."', // draft
+      fly: 'Fly', // draft
+      ticket: 'Fly on your father\'s ticket', // draft
+      betray: 'Turn Grobov in', // draft
+      takeover: 'Take his place', // draft
+      stay: 'Stay', // draft
+      chosen: 'Decided. It happens in the morning. You can change your mind before you sleep.', // draft
     },
   },
   evac: {

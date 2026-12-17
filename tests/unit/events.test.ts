@@ -280,7 +280,7 @@ describe('texts and save', () => {
     for (const id of Object.keys(RU.ev) as (keyof typeof RU.ev)[]) {
       expect(Object.keys(EN.ev[id])).toEqual(Object.keys(RU.ev[id]));
     }
-    expect(Object.keys(RU.ev)).toEqual(EVENTS.map(event => event.id));
+    expect(Object.keys(RU.ev)).toEqual([...EVENTS.map(event => event.id), 'last']); // 'last' is the last evening (task 50, economy.ts)
   });
 
   it('an old save migrates with empty events and flags', () => {

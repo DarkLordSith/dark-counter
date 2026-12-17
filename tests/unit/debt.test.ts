@@ -189,8 +189,8 @@ describe('endings on day 60', () => {
     expect(state.ending).toBeNull();
   });
 
-  it('betray and takeover exist as strings but nothing reaches them yet', () => {
-    expect(Object.keys(RU.ending)).toEqual(['left', 'stayed', 'evicted', 'betray', 'takeover']);
+  it('all the endings have their strings (ticket, betray, takeover: task 50)', () => {
+    expect(Object.keys(RU.ending)).toEqual(['left', 'stayed', 'evicted', 'betray', 'takeover', 'ticket']);
     expect(Object.keys(EN.ending)).toEqual(Object.keys(RU.ending));
   });
 });
