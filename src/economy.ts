@@ -9,7 +9,7 @@
 // =====================================================================
 import {
   ACCEPT, HUNCH_VERDICT, BENCH_COST, COLLATERAL,
-  buyerShare, CRAFT_CONDITION_BONUS, CUSTOMER, DEBT, EXPENSES, FINAL, DIG_LOOT, DIG_ODDS, EVENING_HOURS, HAGGLE, HUMAN_NAMES,
+  buyerShare, CRAFT_CONDITION_BONUS, CUSTOMER, DEBT, EXPENSES, FINAL, FLIGHT, LAST_EVENING, DIG_LOOT, DIG_ODDS, EVENING_HOURS, HAGGLE, HUMAN_NAMES,
   BULK_CATEGORIES, canBeStolen, CHANCE_FLOW, deviceFor, DEVICES, FAME, PREMIUM_CATEGORIES, premiumWish, canHaveFlaw, checksFor, hidesCondition, INSPECT, isBulkCategory, ITEM_TYPES, itemCategory, JUNK, JUNK_WEIGHTS, LANDLORD_NAME, LANDLORD_SEED, MARKET, MAX_HEAT, NIGHT, RARE_FINDS,
   RECIPES, RENT, REPAIR_AMOUNT, ROBOT_NAMES, SUPPLIER, VALUE, waveAnnouncedOn, waveOf, WHOLESALE, wholesaleChance,
 } from './data';
@@ -597,11 +597,25 @@ export function buySeat(state: GameState): boolean {
   return true;
 }
 
+/** The line of an ending: the early flight names its day, the ticket remembers the debt, "stayed" remembers a taken ticket. */
+export function endingLine(state: GameState, ending: Ending): [TextKey, TxParams?] {
+  if (ending === 'left' && state.lv !== undefined && state.lv < state.shuttleDay) {
+    return earlyLine(state.lv);
+  }
+  if (ending === 'ticket' && state.debt > 0) {
+    return ['ending.ticket.lineDebt'];
+  }
+  if (ending === 'stayed' && state.evFlags.ticket === 'lost') {
+    return ['ending.stayed.lineTicket'];
+  }
+  return [`ending.${ending}.line`];
+}
+
 /** Ends the game: the ending's line becomes the game-over text. */
 export function endGame(state: GameState, ending: Ending): void {
   state.ending = ending;
-  state.over = say(`ending.${ending}.line`);
-  addLog(state, tx(`ending.${ending}.line`));
+  state.over = say(...endingLine(state, ending));
+  addLog(state, tx(...endingLine(state, ending)));
 }
 
 /* =====================================================================
@@ -638,8 +652,8 @@ export const rampToll = (state: GameState): number =>
 export const earlyLine = (day: number): ['ending.left.lineEarly' | 'ending.left.lineEarlyWave', TxParams] =>
   waveOf(day) > 0 ? ['ending.left.lineEarlyWave', { n: waveOf(day), day }] : ['ending.left.lineEarly', { day }];
 
-/** The departure (early or on the shuttle day): the ramp check, the day of departure, the 'left' ending. */
-function depart(state: GameState, early: boolean): void {
+/** The departure (early or on the shuttle day, with a seat or by the father's ticket): the ramp check, the day of departure, the ending. */
+function depart(state: GameState, ending: 'left' | 'ticket'): void {
   const toll = rampToll(state);
   if (toll > 0) {
     state.credits -= toll;
@@ -647,13 +661,7 @@ function depart(state: GameState, early: boolean): void {
     addLog(state, tx('final.rampLog', { n: toll }));
   }
   state.lv = state.day;
-  if (early) {
-    state.ending = 'left';
-    state.over = say(...earlyLine(state.day));
-    addLog(state, tx(...earlyLine(state.day)));
-  } else {
-    endGame(state, 'left');
-  }
+  endGame(state, ending);
 }
 
 /** "Улететь": leaves tonight. Returns whether the flight left. */
@@ -661,8 +669,105 @@ export function leaveEarly(state: GameState): boolean {
   if (!canLeaveEarly(state)) {
     return false;
   }
-  depart(state, true);
+  depart(state, 'left');
   return true;
+}
+
+/* ---------- the father's ticket and the last evening (task 50) ---------- */
+
+const daysToShuttle = (state: GameState, day = state.day): number => Math.max(0, state.shuttleDay - day);
+
+/** The chance (0…1) that the patrol takes the father's ticket at the ramp on `day`. */
+export function ticketFail(state: GameState, day = state.day): number {
+  const favor = typeof state.evFlags.grobovFavor === 'number' ? state.evFlags.grobovFavor : 0;
+  const chance = FLIGHT.base
+    + FLIGHT.perHeatStep * Math.floor(state.heat / FLIGHT.heatPerStep)
+    - FLIGHT.perFavor * favor
+    + (state.evFlags.agent === 'sold' ? FLIGHT.agentSold : 0)
+    - (FLIGHT.chaos[daysToShuttle(state, day)] ?? 0)
+    - (state.debt > 0 ? FLIGHT.debtBonus : 0);
+  return clamp(chance, FLIGHT.min, FLIGHT.max);
+}
+
+/** The evening panel has the ticket button: the ticket is kept, no seat (with a seat one flies as usual), an evening at home before the shuttle. */
+export const showsTicketFlight = (state: GameState): boolean =>
+  hasShuttle(state) && !state.over && state.evFlags.ticket === 'keep' && !state.seat
+  && state.phase === 'evening' && state.where === 'home' && state.day < state.shuttleDay;
+
+/** While Grobov's lists hold the button is grey. */
+export const ticketUnlocked = (state: GameState): boolean => daysToShuttle(state) <= FLIGHT.unlockDaysLeft;
+
+/** The ramp with the ticket: a failure takes the ticket away, a success is the 'ticket' ending. Returns whether the player flew. */
+function tryTicket(state: GameState, rng: Rng): boolean {
+  if (rng() < ticketFail(state)) {
+    state.evFlags.ticket = 'lost';
+    addLog(state, tx('ticket.fail'));
+    return false;
+  }
+  depart(state, 'ticket');
+  return true;
+}
+
+/** "Улететь по билету" tonight. null — not possible now; 'failed' — the ticket is gone, the evening goes on. */
+export function flyByTicket(state: GameState, rng: Rng): 'flew' | 'failed' | null {
+  if (!showsTicketFlight(state) || !ticketUnlocked(state)) {
+    return null;
+  }
+  return tryTicket(state, rng) ? 'flew' : 'failed';
+}
+
+export type LastChoice = 'fly' | 'ticket' | 'betray' | 'takeover' | 'stay';
+
+/** The buttons of "the last evening" that are open now, in the order they are shown. */
+export function lastChoices(state: GameState): LastChoice[] {
+  const flags = state.evFlags;
+  const favor = typeof flags.grobovFavor === 'number' ? flags.grobovFavor : 0;
+  const open: LastChoice[] = [];
+  if (state.seat) {
+    open.push('fly');
+  } else if (flags.ticket === 'keep') {
+    open.push('ticket');
+  }
+  if (flags.heardChip || flags.mechanicTrust) {
+    open.push('betray');
+  }
+  if (favor >= LAST_EVENING.takeoverFavor && state.debt === 0 && state.credits >= LAST_EVENING.takeoverCredits) {
+    open.push('takeover');
+  }
+  open.push('stay');
+  return open;
+}
+
+/** "The last evening" is on: story, the evening at home before the shuttle morning, the player is still on the station. */
+export const isLastEvening = (state: GameState): boolean =>
+  hasShuttle(state) && !state.over && state.phase === 'evening' && state.where === 'home' && state.day === state.shuttleDay - 1;
+
+/** Records the choice of the last evening (it can be changed until sleep); the ending comes in the morning. */
+export function chooseLast(state: GameState, choice: LastChoice): boolean {
+  if (!isLastEvening(state) || !lastChoices(state).includes(choice)) {
+    return false;
+  }
+  state.evFlags.last = choice;
+  return true;
+}
+
+/** The shuttle morning: the choice of the last evening if it is still open, else the standard (a seat — fly, no seat — stay). */
+function shuttleMorning(state: GameState, rng: Rng): void {
+  const choice = lastChoices(state).find(open => open === state.evFlags.last) ?? (state.seat ? 'fly' : 'stay');
+  switch (choice) {
+    case 'fly':
+      return depart(state, 'left');
+    case 'ticket':
+      if (!tryTicket(state, rng)) {
+        endGame(state, 'stayed');
+      }
+      return;
+    case 'betray':
+    case 'takeover':
+      return endGame(state, choice);
+    case 'stay':
+      return endGame(state, 'stayed');
+  }
 }
 
 export type FinalTier = 'poor' | 'ok' | 'rich';
@@ -1314,15 +1419,12 @@ export function sleepUntilMorning(state: GameState, rng: Rng): MorningReport {
   startNewDay(state, rng);
   if (hasShuttle(state) && state.day >= state.shuttleDay) {
     // the last shuttle leaves this morning: the game ends, no raid and no landlord
-    if (state.seat) {
-      depart(state, false);
-      if (state.st.toll) {
-        events.push(tx('final.rampLog', { n: state.st.toll }));
-      }
-      events.push(tx('ending.left.line'));
-    } else {
-      endGame(state, 'stayed');
-      events.push(tx('ending.stayed.line'));
+    shuttleMorning(state, rng);
+    if (state.st.toll) {
+      events.push(tx('final.rampLog', { n: state.st.toll }));
+    }
+    if (state.ending) {
+      events.push(tx(...endingLine(state, state.ending)));
     }
     return { events, expenses: null, fame: null, wave: 0 };
   }

@@ -292,7 +292,7 @@ export interface Profile {
   lang: Lang | null;
 }
 
-/** Endings: left, stayed, evicted; betray and takeover are stubs for Patch C. */
+/** Endings: left, stayed, evicted, and the three of task 50: ticket, betray, takeover. */
 export type Ending = keyof typeof RU.ending;
 
 /** Fields added by the landlord update; saves made before it lack them. */

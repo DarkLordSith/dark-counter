@@ -10,9 +10,10 @@ import {
   askBuyer, buyDevice, buySeat, callNextCustomer, devicePrice, canBuySeat, canCraft, canGoToJunkyard, craft, canVisitMarket, closeShop, customerLeaves, deferRent, dig,
   digIsLate, estimatedValue, evict, feedback, goHome, goToJunkyard, inspect, isPresentedBuyer, offerToSeller, sellerChecks, payEarly, payRent,
   leaveWaiting, payWithCollateral, perceivedChance, planCollateral, presentItem, sleepUntilMorning, throwAway, useWorkbench, visitMarket, waitingFinds,
+  chooseLast, flyByTicket, isLastEvening, showsTicketFlight, ticketUnlocked,
   bulkPrice, bulkStock, canSellBatch, sellBatch, setDiscount, toggleCart, canLeaveEarly, finalTier, leaveEarly, seatPrice,
 } from '../../src/economy';
-import { chooseEvent, choiceEnabled, eventDue } from '../../src/events';
+import { chooseEvent, choiceEnabled, eventDue, notInTime } from '../../src/events';
 import type { ChoiceId } from '../../src/events';
 import type { FinalTier } from '../../src/economy';
 import { mulberry32 } from '../../src/rng';
@@ -48,6 +49,11 @@ export interface Strategy {
   devices: readonly Device[];
   deviceLevel: number;
   devicesCareful: boolean;
+  /**
+   * Task 50: keeps the father's ticket and flies by it on the first open evening when the forecast says "not in time"
+   * (else on the last evening, without a seat). 'hoard' also stops paying the debt early once the ticket is kept.
+   */
+  ticket?: 'run' | 'hoard';
 }
 
 /** Task 43: `npm run sim -- --no-devices` switches the device purchases off (the payback comparison). */
@@ -73,6 +79,10 @@ function playEvent(state: GameState, strategy: Strategy, rng: Rng): void {
   }
   if (event.id === 'ticket' && SIM_OPTIONS.ticket) {
     chooseEvent(state, event.id, SIM_OPTIONS.ticket, rng);
+    return;
+  }
+  if (event.id === 'ticket' && strategy.ticket) {
+    chooseEvent(state, event.id, 'a', rng);
     return;
   }
   const heatPrice = strategy.name === 'greedy' ? EVENT_HEAT_PRICE_GREEDY : EVENT_HEAT_PRICE;
@@ -116,6 +126,10 @@ export const STRATEGIES: Record<string, Strategy> = {
   // task 43 → 44: owner buys every level while the payment + DEVICE_RESERVE stay covered (the rule of task 43);
   // with «знание = деньги» the free checks pay (owner 81.8% vs 78.5% without devices, level 1 pays back 115%)
   owner: { name: 'owner', inspects: false, buyShare: 0.5, sellChance: 0.35, digsLate: false, reserve: 1000, crafts: true, devices: ALL_DEVICES, deviceLevel: 2, devicesCareful: true },
+  /** Task 50: the owner who keeps the father's ticket and flies by it when not in time. */
+  runner: { name: 'runner', inspects: false, buyShare: 0.5, sellChance: 0.35, digsLate: false, reserve: 1000, crafts: true, devices: ALL_DEVICES, deviceLevel: 2, devicesCareful: true, ticket: 'run' },
+  /** Task 50, the exploit probe: the runner who stops paying the debt early and takes the cash on board. */
+  hoarder: { name: 'hoarder', inspects: false, buyShare: 0.5, sellChance: 0.35, digsLate: false, reserve: 1000, crafts: true, devices: ALL_DEVICES, deviceLevel: 2, devicesCareful: true, ticket: 'hoard' },
   /** Takes risks: no inspection, buys up to 95%, sells at ≥ 40%, digs past midnight too (all six digs). */
   greedy: { name: 'greedy', inspects: false, buyShare: 0.95, sellChance: 0.4, digsLate: true, reserve: 150, crafts: false, devices: ALL_DEVICES, deviceLevel: 2, devicesCareful: false },
 };
@@ -169,6 +183,9 @@ export interface GameResult {
   netEnd: number;
   /** Task 49: the choice at "Father's ticket" ('a' | 'b' | 'c'), 'skipped' if the condition never held, null — no such record. */
   ticket: string | null;
+  /** Task 50: the patrol took the ticket; the day of departure (seat or ticket). */
+  ticketLost: boolean;
+  leftOn: number | null;
 }
 
 /** Task 42: the anti-spiral check — is the fame below the start on this morning? */
@@ -412,9 +429,18 @@ function playEvening(state: GameState, strategy: Strategy, rng: Rng, tally: Tall
   if (strategy.crafts) {
     buildAll(state, rng);
   }
+  if (strategy.ticket && showsTicketFlight(state)) {
+    if (ticketUnlocked(state) && notInTime(state) && flyByTicket(state, rng) === 'flew') {
+      return;
+    }
+    if (isLastEvening(state)) {
+      chooseLast(state, 'ticket');
+    }
+  }
   // early payment: everything over the next payment and a reserve
   const surplus = state.credits - state.owed - strategy.reserve;
-  if (state.debt > 0 && surplus > 0) {
+  const hoards = strategy.ticket === 'hoard' && state.evFlags.ticket === 'keep';
+  if (state.debt > 0 && surplus > 0 && !hoards) {
     payEarly(state, surplus);
   }
   if (canBuySeat(state)) {
@@ -439,7 +465,7 @@ export function playGameWithState(seed: number, strategy: Strategy, leave: Leave
   const result: GameResult = {
     seed, board: null, toll: 0, ending: null, day: 1, debtClosedDay: null, weeklyCredits: [], weeklyDebt: [], bought: 0, sold: 0, checkDay: null, morningStock: [],
     junkVisits: 0, junkFinds: 0, junkValue: 0, saleIncome: 0, bulkIncome: 0, bulkSold: 0, bulkVisits: 0, junkSoldInWeek: 0,
-    weeklyFame: [], fameCheck: null, dayCustomers: [], devSpend: 0, devDays: [], netEnd: 0, ticket: null,
+    weeklyFame: [], fameCheck: null, dayCustomers: [], devSpend: 0, devDays: [], netEnd: 0, ticket: null, ticketLost: false, leftOn: null,
   };
   const tally: Tally = { ...result, devDays: [], dugOn: new Map() };
   while (!state.over && state.day <= DEBT.shuttleDay) {
@@ -475,9 +501,11 @@ export function playGameWithState(seed: number, strategy: Strategy, leave: Leave
   result.devDays = tally.devDays;
   result.netEnd = state.credits - state.debt;
   result.ticket = state.events.ticket ?? null;
+  result.ticketLost = state.evFlags.ticket === 'lost';
+  result.leftOn = state.lv ?? null;
   result.ending = state.ending;
   result.day = state.day;
-  if (state.ending === 'left') {
+  if (state.ending === 'left' || state.ending === 'ticket') {
     result.board = state.credits;
     result.toll = state.st.toll ?? 0;
   }
@@ -509,7 +537,11 @@ export interface SimSummary {
   strategy: string;
   games: number;
   /** % of games per ending. */
-  endings: Record<'left' | 'stayed' | 'evicted', number>;
+  endings: Record<'left' | 'ticket' | 'stayed' | 'evicted', number>;
+  /** Task 50: % of the games that flew at all (seat or ticket), % of the ticket attempts that failed, % of the flights by the day of departure. */
+  flew: number;
+  ticketFailed: number | null;
+  flewByDay: Record<string, number>;
   /** Average day the debt was closed (games that closed it), and how many did. */
   debtClosedDay: number | null;
   debtClosedShare: number;
@@ -571,11 +603,23 @@ function gainPerWeek(result: GameResult): number {
   return (credits + debtPaid) / weeks;
 }
 
+function ticketFailed(results: GameResult[]): number | null {
+  const lost = results.filter(r => r.ticketLost).length;
+  const tries = lost + results.filter(r => r.ending === 'ticket').length;
+  return tries ? share(lost, tries) : null;
+}
+
+function flewByDay(results: GameResult[]): Record<string, number> {
+  const flights = results.flatMap(r => r.leftOn === null ? [] : [r.leftOn]);
+  const buckets: [string, (day: number) => boolean][] = [['<55', d => d < 55], ['55–57', d => d >= 55 && d <= 57], ['58–59', d => d >= 58 && d <= 59], ['день 60', d => d >= 60]];
+  return Object.fromEntries(buckets.map(([name, test]) => [name, share(flights.filter(test).length, results.length)]));
+}
+
 function ticketSummary(results: GameResult[]): SimSummary['ticket'] {
   const shown = results.filter(r => r.ticket === 'a' || r.ticket === 'b' || r.ticket === 'c');
   const others = results.filter(r => !shown.includes(r));
   const among = (choice: string): number | null => shown.length ? share(shown.filter(r => r.ticket === choice).length, shown.length) : null;
-  const left = (group: GameResult[]): number | null => group.length ? share(group.filter(r => r.ending === 'left').length, group.length) : null;
+  const left = (group: GameResult[]): number | null => group.length ? share(group.filter(r => r.ending === 'left' || r.ending === 'ticket').length, group.length) : null;
   return { shown: share(shown.length, results.length), a: among('a'), b: among('b'), c: among('c'), leftShown: left(shown), leftNot: left(others) };
 }
 
@@ -598,7 +642,10 @@ export function summarize(strategy: string, results: GameResult[]): SimSummary {
   return {
     strategy,
     games: results.length,
-    endings: { left: share(count('left'), results.length), stayed: share(count('stayed'), results.length), evicted: share(count('evicted'), results.length) },
+    flew: share(count('left') + count('ticket'), results.length),
+    ticketFailed: ticketFailed(results),
+    flewByDay: flewByDay(results),
+    endings: { left: share(count('left'), results.length), ticket: share(count('ticket'), results.length), stayed: share(count('stayed'), results.length), evicted: share(count('evicted'), results.length) },
     debtClosedDay: mean(closed.map(r => r.debtClosedDay!)),
     debtClosedShare: share(closed.length, results.length),
     evictedDay: mean(results.filter(r => r.ending === 'evicted').map(r => r.day)),

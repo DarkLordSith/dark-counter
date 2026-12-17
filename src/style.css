@@ -667,6 +667,26 @@ input:focus-visible {
   margin-bottom: 8px;
 }
 
+.ticket-locked {
+  margin: -2px 0 8px;
+}
+
+.last-evening {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.last-evening p {
+  margin: 0;
+}
+
+.last-choices {
+  display: grid;
+  gap: 6px;
+}
+
 .final-tier {
   margin: 6px 0;
 }

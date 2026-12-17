@@ -7,7 +7,7 @@ import type { BarContext } from './actionbar';
 import { customersToday, formatHour, openingHour } from './day';
 import { audio, playSfx, setJunkAmbience, startSoundOnGesture, toggleMusic, toggleSfx } from './audio';
 import {
-  BENCH_COST, canBeStolen, canHaveFlaw, DEBT, DEVICE_NAMES, DEVICES, fameStars, hidesCondition, JUNK, HAGGLE, itemCategory, ITEM_TYPES, MARKET, MAX_HEAT, MODES,
+  BENCH_COST, canBeStolen, canHaveFlaw, DEBT, DEVICE_NAMES, DEVICES, fameStars, FLIGHT, hidesCondition, JUNK, HAGGLE, itemCategory, ITEM_TYPES, MARKET, MAX_HEAT, MODES,
   PLAYABLE_MODES, RECIPES, RENT, SUPPLIER, waveOf, WHOLESALE,
 } from './data';
 import { customerNameText, detectLang, getLang, isLang, itemName, LANGS, list, setLang, t, text as textOf, tx } from './i18n';
@@ -32,7 +32,7 @@ import {
   nextRent, offerToSeller, orderParts, payEarly, payRent, payWithCollateral, perceivedChance, planCollateral, presentItem,
   expenseLines, recipeNeeds, scrapValue, seatPrice, sellToBuyer, showsInfection, sleepUntilMorning, useWorkbench, visitMarket,
   bulkPrice, bulkStock, canSetDiscount, cartItems, cartTotal, fitsCart, sellBatch, setDiscount, toggleCart,
-  canLeaveEarly, earlyLine, finalTier, leaveEarly, rampToll,
+  canLeaveEarly, chooseLast, endingLine, finalTier, flyByTicket, isLastEvening, lastChoices, leaveEarly, rampToll, showsTicketFlight, ticketFail, ticketUnlocked,
   buyDevice, canBuyDevice, devicePrice,
 } from './economy';
 import type { CollateralPlan, FameReport, MorningReport } from './economy';
@@ -371,11 +371,39 @@ function junkyardPane(): string {
       ${below}`;
 }
 
+/** "The last evening" (task 50): the scene and only the open choices, the recorded one pressed. */
+function lastEveningBlock(): string {
+  if (!isLastEvening(state)) {
+    return '';
+  }
+  const open = lastChoices(state);
+  const chosen = open.find(choice => choice === state.evFlags.last);
+  const extra = [
+    open.includes('betray') ? `<p class="m-wear">${t('ev.last.patrol')}</p>` : '',
+    open.includes('takeover') ? `<p>${t('ev.last.offer')}</p>` : '',
+  ].join('');
+  const risk = open.includes('ticket') ? `<p class="m-risk">${t('ticket.risk', { n: Math.round(100 * ticketFail(state, state.shuttleDay)) })}</p>` : '';
+  const buttons = open.map(choice => `<button class="btn${choice === chosen ? ' pri' : ''}" data-a="last" data-v="${choice}" aria-pressed="${choice === chosen}">${t(`ev.last.${choice}`)}</button>`).join('');
+  return `<section class="last-evening"><h3>${t('ev.last.title')}</h3><p>${t('ev.last.text')}</p>${extra}${risk}
+    <div class="last-choices">${buttons}</div>${chosen ? `<p class="hint">${t('ev.last.chosen')}</p>` : ''}</section>`;
+}
+
+/** "Улететь по билету" (task 50): grey with the reason while Grobov's lists hold. */
+function ticketFlightBlock(): string {
+  if (!showsTicketFlight(state)) {
+    return '';
+  }
+  const locked = !ticketUnlocked(state);
+  return `<button class="btn leave-btn" data-a="ticketask" ${disabledIf(locked)}>${t('ticket.fly')}</button>${locked ? `<p class="hint m-inactive ticket-locked">${t('ticket.locked')}</p>` : ''}`;
+}
+
 function eveningPane(): string {
   // task 38: the early flight right under the hours, above the options — on an SE it is seen without scrolling
   const leave = canLeaveEarly(state) ? `<button class="btn leave-btn" data-a="leaveask">${t('final.leave')}</button>` : '';
   return `<div class="hint" style="margin-bottom:8px">${t('evening.closed', { hours: `<b>${state.hours}</b>` })}</div>
+    ${lastEveningBlock()}
     ${leave}
+    ${ticketFlightBlock()}
     <div class="opts">
       ${option('junk', !canGoToJunkyard(state), t('junk.title'), t('junk.about', { hours: junkVisitHours(), dig: JUNK.digHours, size: JUNK.backpackSize }), '→')}
       ${option('market', !canVisitMarket(state), t('evening.market'), t('evening.marketAbout', { hours: MARKET.hours, parts: MARKET.parts, price: MARKET.price }), MARKET.price)}
@@ -979,11 +1007,19 @@ function confirmLeave(): void {
     `<button class="btn pri" data-a="leave-yes">${t('final.yes')}</button><button class="btn" data-a="close">${t('final.no')}</button>`);
 }
 
-/** The ending's line: the early flight names its day. */
-function endingLine(ending: NonNullable<GameState['ending']>): string {
-  return ending === 'left' && state.lv !== undefined && state.lv < state.shuttleDay
-    ? t(...earlyLine(state.lv))
-    : t(`ending.${ending}.line`);
+/** "Улететь по билету?" (task 50): the chance to fail and what moves it, before the irreversible step. */
+function confirmTicket(): void {
+  const toll = rampToll(state);
+  const lines = [
+    `<p>${t('ticket.source')}</p>`,
+    `<p>${t(state.shuttleDay - state.day <= FLIGHT.crowdDaysLeft ? 'ticket.chaos59' : 'ticket.chaos55')}</p>`,
+    state.debt > 0 ? `<p>${t('ticket.debtBonus')}</p>` : '',
+    `<p class="m-risk">${t('ticket.risk', { n: Math.round(100 * ticketFail(state)) })}</p>`,
+    `<p>${t('final.board', { n: `<b class="price">${state.credits}</b>` })}</p>`,
+    toll > 0 ? `<p class="m-risk">${t('final.rampWarn', { heat: state.heat })}</p>` : '',
+  ];
+  openModal(t('ticket.askTitle'), lines.join(''),
+    `<button class="btn pri" data-a="ticket-yes">${t('final.yes')}</button><button class="btn" data-a="close">${t('final.no')}</button>`);
 }
 
 /**
@@ -1001,13 +1037,13 @@ function runStats(ending: NonNullable<GameState['ending']>): string {
     : none;
   const rows: [string, string][] = [
     [t('final.stats.debtDay'), day(stats.dc)],
-    ...(ending === 'left' ? [[t('final.stats.leftDay'), day(state.lv)] as [string, string]] : []),
+    ...(ending === 'left' || ending === 'ticket' ? [[t('final.stats.leftDay'), day(state.lv)] as [string, string]] : []),
     [t('final.stats.earned'), full ? money(stats.earn) : none],
     [t('final.stats.deals'), sum(stats.deals)],
     [t('final.stats.raids'), sum(stats.raids)],
     [t('final.stats.star'), star],
     ...(stats.toll ? [[t('final.stats.ramp'), `<b class="m-risk">−${money(stats.toll)}</b>`] as [string, string]] : []),
-    ...(ending === 'left' ? [[t('final.stats.board'), `<b>${money(state.credits)}</b>`] as [string, string]] : []),
+    ...(ending === 'left' || ending === 'ticket' ? [[t('final.stats.board'), `<b>${money(state.credits)}</b>`] as [string, string]] : []),
   ];
   return `<div class="rows final-rows">${rows.map(([label, value]) => `<span>${label}</span><span class="price">${value}</span>`).join('')}</div>`;
 }
@@ -1020,7 +1056,7 @@ export function showEnding(): void {
   const ending = state.ending ?? 'evicted';
   const tier = ending === 'left' ? finalTier(state.credits) : null;
   const tierLine = tier ? `<p class="final-tier"><b>${t(`final.tier.${tier}.title`)}</b> ${t(`final.tier.${tier}.line`)}</p>` : '';
-  openModal(t(`ending.${ending}.title`), `<p>${endingLine(ending)}</p>${tierLine}${runStats(ending)}`,
+  openModal(t(`ending.${ending}.title`), `<p>${t(...endingLine(state, ending))}</p>${tierLine}${runStats(ending)}`,
     `<button class="btn pri" data-a="newgame-yes">${t('debt.newGame')}</button><button class="btn" data-a="modes">${t('mode.menuModes')}</button>`);
 }
 
@@ -1488,6 +1524,26 @@ const ACTIONS: Record<string, ActionHandler> = {
     closeModal();
     if (leaveEarly(state)) {
       showEnding();
+    }
+  },
+  // task 50: the father's ticket and the last evening
+  ticketask: () => {
+    confirmTicket();
+    return NO_RENDER;
+  },
+  'ticket-yes': () => {
+    closeModal();
+    const result = flyByTicket(state, gameRng);
+    if (result === 'flew') {
+      showEnding();
+    } else if (result === 'failed') {
+      openModal(t('ticket.failTitle'), `<p>${t('ticket.fail')}</p>`, closeButton());
+    }
+  },
+  last: value => {
+    const choice = lastChoices(state).find(open => open === value);
+    if (choice) {
+      chooseLast(state, choice);
     }
   },
   // debt window: early payments (no confirmation, the rest is shown at once) and the shuttle seat

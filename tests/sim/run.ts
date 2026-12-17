@@ -12,7 +12,7 @@ import type { Device } from '../../src/data';
 import { CHECK_DAY, runSim, SIM_OPTIONS, STRATEGIES } from './sim';
 
 /** Task 38: the bots that also try the early flight. */
-const FINALE_STRATEGIES = ['owner', 'greedy'];
+const FINALE_STRATEGIES = ['owner', 'greedy', 'runner', 'hoarder'];
 import type { SimSummary } from './sim';
 
 function option(name: string, fallback: string): string {
@@ -48,7 +48,10 @@ for (const name of names) {
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(`\n== ${name}: ${summary.games} games, ${seconds} s`);
   console.table({
-    'улетел, %': summary.endings.left,
+    'улетел, %': summary.flew,
+    '— из них по билету, % игр': summary.endings.ticket,
+    'провалов билета, % попыток': show(summary.ticketFailed),
+    'улетел, % игр по дню (<55 / 55–57 / 58–59 / 60)': Object.values(summary.flewByDay).join(' / '),
     'остался, %': summary.endings.stayed,
     'выселен, %': summary.endings.evicted,
     'долг закрыт, % игр': summary.debtClosedShare,
@@ -87,7 +90,7 @@ for (const name of names) {
   }
   console.log(`-- ${name}: финал (улетевшие)`);
   console.table(Object.fromEntries(Object.entries(finale).map(([policy, s]) => [policy, {
-    'улетел, %': s.endings.left,
+    'улетел, %': s.flew,
     'день вылета': show(s.leftDay),
     'на борту p25': show(s.board.p25),
     'медиана': show(s.board.median),

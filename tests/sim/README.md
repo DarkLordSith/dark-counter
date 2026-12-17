@@ -11,7 +11,7 @@ npm run sim -- --strategy greedy --json tests/sim/out/greedy.json
 ```
 
 - `--seeds N` — сколько партий (сиды 1…N), по умолчанию 1000. 1000 партий занимают ~1 с.
-- `--strategy careful|owner|greedy|all` — по умолчанию `all`.
+- `--strategy careful|owner|greedy|runner|hoarder|all` — по умолчанию `all`. `runner` — `owner`, который оставляет билет отца и летит по нему, когда не успевает; `hoarder` — он же, но с билетом перестаёт гасить долг досрочно (проверка, нельзя ли билетом вывезти кассу).
 - `--json путь` — куда записать сводку, по умолчанию `tests/sim/out/sim.json`. Папка `out/` в `.gitignore`.
 
 Вывод — таблица в консоль:

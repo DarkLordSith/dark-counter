@@ -265,6 +265,33 @@ export const FINAL: { tierOk: number; tierRich: number; rampCheck: boolean; ramp
  */
 export const TICKET = { forecastMargin: 0, sellShare: 0.1 } as const;
 
+/**
+ * The flight by the father's ticket (task 50). Days are counted back from the shuttle day: the flight opens
+ * `unlockDaysLeft` days before it, and `chaos[daysLeft]` (the crush at the ramp) is taken off the chance to fail.
+ * A step of the wanted level is `heatPerStep` points of heat. From `crowdDaysLeft` days left the window shows the crush line.
+ * `base` is tuned by the sim 17.12 (1000 seeds): the draft 0.5 made the `runner` bot fly more than `owner` (89.2% vs 86.5%),
+ * 0.9 makes them even. Recount after B1.
+ */
+export const FLIGHT: {
+  unlockDaysLeft: number; crowdDaysLeft: number; base: number; heatPerStep: number; perHeatStep: number;
+  perFavor: number; agentSold: number; debtBonus: number; min: number; max: number; chaos: readonly number[];
+} = {
+  unlockDaysLeft: 5,
+  crowdDaysLeft: 2,
+  base: 0.9,
+  heatPerStep: 3,
+  perHeatStep: 0.1,
+  perFavor: 0.1,
+  agentSold: 0.15,
+  debtBonus: 0.1,
+  min: 0.05,
+  max: 0.9,
+  chaos: [0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
+};
+
+/** "The last evening" (task 50): what "Занять его место" asks for, besides a closed debt. */
+export const LAST_EVENING = { takeoverFavor: 2, takeoverCredits: 6000 } as const;
+
 /** Evacuation waves (task 45): the days they are announced. Only the story mode ("Начало конца") has them. */
 export const EVAC_WAVES: readonly number[] = [20, 40, 55];
 
