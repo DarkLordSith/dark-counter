@@ -66,15 +66,16 @@ describe('the nickname line (task 55)', () => {
     expect(yakovPlayerKey(state)).toBe('yakov.player');
   });
 
-  it('the flag is set by showing mechanic1c or the ticket, not by other events', () => {
+  it('the flag is set by the ticket scene only: mechanic1c (the slip) and other events do not set it', () => {
     playedStory();
     chooseEvent(state, 'mechanic1', 'c', mulberry32(1));
     expect(state.evFlags.heardSpare).toBeUndefined();
     chooseEvent(state, 'mechanic1c', 'a', mulberry32(1));
-    expect(state.evFlags.heardSpare).toBe(true);
-    newGame('story');
+    expect(state.evFlags.heardSpare).toBeUndefined();
+    expect(yakovPlayerKey(state)).toBe('yakov.playerPlain');
     chooseEvent(state, 'ticket', 'a', mulberry32(1));
     expect(state.evFlags.heardSpare).toBe(true);
+    expect(yakovPlayerKey(state)).toBe('yakov.player');
   });
 
   it('the plain line has no nickname, in both languages', () => {
