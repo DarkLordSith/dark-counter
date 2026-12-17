@@ -444,6 +444,8 @@ describe('EN v1', () => {
       // Day 0 (task 51)
       'chip', 'ticker', 'skip', 'next', 'check', 'question', 'open', 'player', 'speaker', 'yakov', 'buyer', 'grobov',
       'line', 'found', 'tip', 'haggle', 'dear', 'refused', 'promise', 'ask', 'hint', 'firstPrice', 'defect', 'offers', 'rows', 'debt', 'payment', 'when', 'in',
+      // Yakov's player in the ending (task 54)
+      'player',
       // the intro slideshow (task 53)
       ...Object.keys(EN.intro),
       // first-time hints (task 52)

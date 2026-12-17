@@ -11,7 +11,7 @@ import type { Tx, TxParams } from './i18n';
 import { pickRandom } from './rng';
 import type { Rng } from './rng';
 import { addLog, capPaymentByDebt, createItem, reduceDebt } from './state';
-import type { GameState, Item } from './types';
+import type { Ending, GameState, Item } from './types';
 
 /** Reward sizes in parts of the weekly payment (drafts). */
 export const EVENT_REWARD = { small: 0.25, medium: 0.5, large: 1 } as const;
@@ -269,4 +269,15 @@ export function eventsMorning(state: GameState, rng: Rng): void {
     state.inv.push(item);
     addLog(state, tx('ev.courier.pay', { item: itemRef(item.t) }));
   }
+}
+
+/**
+ * Task 54: Yakov hands over the father's player (an extra line of the ending window, not in the log or the save).
+ * Only "Начало конца", only if Day 0 was played (not skipped), the shop was not evicted,
+ * Yakov is still around (he did not leave over the ticket or vanish from the station) and the ticket was not sold to Grobov.
+ */
+export function yakovReturnsPlayer(state: GameState, ending: Ending): boolean {
+  const flags = state.evFlags;
+  return state.mode === 'story' && state.d0 === 'done' && ending !== 'evicted'
+    && !flags.mechanicLeft && !flags.mechanicGone && flags.ticket !== 'sold';
 }

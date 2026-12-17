@@ -48,7 +48,7 @@ import {
   actor, actorAtCounter, actorEnter, actorReset, addLog, exportSaveCode, findItem, importSaveCode, newGame, persistence, readSlot, saveGame, setState, state, ui,
 } from './state';
 import type { Device } from './data';
-import { chooseEvent, choiceEnabled, eventDue } from './events';
+import { chooseEvent, choiceEnabled, eventDue, yakovReturnsPlayer } from './events';
 import type { ChoiceId, EventDef, EventId } from './events';
 import type { BuyerCustomer, Customer, Day0Run, GameState, InspectCheck, Item, ItemType, JunkVisit, Mode, Profile, Recipe, RentCustomer, SellerCustomer, StockFilter, Tab, WholesaleCustomer } from './types';
 import { roundTo10 } from './util';
@@ -1177,7 +1177,7 @@ export function showEnding(): void {
   const ending = state.ending ?? 'evicted';
   const tier = ending === 'left' ? finalTier(state.credits) : null;
   const tierLine = tier ? `<p class="final-tier"><b>${t(`final.tier.${tier}.title`)}</b> ${t(`final.tier.${tier}.line`)}</p>` : '';
-  openModal(t(`ending.${ending}.title`), `<p>${t(...endingLine(state, ending))}</p>${tierLine}${runStats(ending)}`,
+  openModal(t(`ending.${ending}.title`), `<p>${t(...endingLine(state, ending))}</p>${yakovReturnsPlayer(state, ending) ? `<p>${t('yakov.player')}</p>` : ''}${tierLine}${runStats(ending)}`,
     `<button class="btn pri" data-a="newgame-yes">${t('debt.newGame')}</button><button class="btn" data-a="modes">${t('mode.menuModes')}</button>`);
 }
 

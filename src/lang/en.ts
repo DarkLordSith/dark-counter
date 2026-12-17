@@ -262,6 +262,10 @@ export const EN: Dict = {
     totals: 'Day {day} · {credits} cr. · debt {debt} cr.',
     newGame: 'New game',
   },
+  /** Yakov in the ending window (task 54). */
+  yakov: {
+    player: "Yakov presses something into your hand. Your father's player. \"Bought it back the same day. Spare, remember?\"", // draft
+  },
   ending: {
     left: { title: 'Got Out', line: 'The last shuttle is leaving — and you\'re on it.', lineEarly: 'The cargo run left in the night. You\'re on board. Day {day}.', lineEarlyWave: 'The wave {n} freighter left overnight. You\'re aboard. Day {day}.' }, // draft: lineEarly, lineEarlyWave
     stayed: { title: 'Stayed Behind', line: 'The last shuttle left without you.', lineTicket: 'The patrol took the ticket. The shuttle left without you.' }, // draft
@@ -381,43 +385,43 @@ export const EN: Dict = {
     },
     mechanic1: {
       title: 'A neighbor for tea', // draft
-      text: 'The mechanic next door sets a flask on the counter. "Your dad was a good man. He also kept the wrong company. Don\'t ask what he carried."', // draft
+      text: 'Yakov sets a flask on the counter. "Your dad was a good man. He also kept the wrong company. Don\'t ask what he carried."', // draft
       a: 'Ask anyway', // draft
       b: 'Help with a repair', // draft
       c: 'Laugh it off', // draft
-      la: 'The mechanic clams up. Only: "Ask the chips what they remember." A heavy day.', // draft
-      lb: 'You fiddle with a relay till night. The mechanic slips you {n} cr. "for tea".', // draft
+      la: 'Yakov clams up. Only: "Ask the chips what they remember." A heavy day.', // draft
+      lb: 'You fiddle with a relay till night. Yakov slips you {n} cr. "for tea".', // draft
       lc: 'A warm pause. The flask stays on the counter.', // draft
     },
     mechanic1b: {
       title: 'Wrench from the garage', // draft
-      text: 'The mechanic sets an old ratchet wrench on the counter. "From your father\'s garage. There was a crate he never opened, not even in front of me. The crate\'s gone. The wrench stayed."', // draft
+      text: 'Yakov sets an old ratchet wrench on the counter. "From your father\'s garage. There was a crate he never opened, not even in front of me. The crate\'s gone. The wrench stayed."', // draft
       a: 'Take the wrench', // draft
       b: 'Ask about the crate', // draft
       c: 'Hand it back', // draft
       la: 'The wrench lies on the workbench. There is something of your father\'s on it now.', // draft
-      lb: 'The mechanic lowers his voice: "I\'ll say this once: don\'t mention it around Grobov."', // draft
-      lc: 'The mechanic pockets the wrench. "Suit yourself."', // draft
+      lb: 'Yakov lowers his voice: "I\'ll say this once: don\'t mention it around Grobov."', // draft
+      lc: 'Yakov pockets the wrench. "Suit yourself."', // draft
     },
     mechanic1c: {
       title: 'Talk about the waves', // draft
-      text: 'The mechanic stares into a flask for a while. "Everyone\'s counting how to get out. Something turned up in your father\'s things. Not now. If it gets really bad, I\'ll come by."', // draft
+      text: 'Yakov stares into a flask for a while. "Everyone\'s counting how to get out. Something turned up in your father\'s things. Not now. He called me... never mind. If it gets really bad, I\'ll come by."', // draft
       a: 'Ask now', // draft
       b: 'Wait', // draft
       c: 'I\'ll manage', // draft
-      la: 'The mechanic waves it off: "I said, not now."', // draft
-      lb: 'The mechanic nods and finishes the flask. "Good."', // draft
-      lc: 'The mechanic shrugs and leaves without a word.', // draft
+      la: 'Yakov waves it off: "I said, not now."', // draft
+      lb: 'Yakov nods and finishes the flask. "Good."', // draft
+      lc: 'Yakov shrugs and leaves without a word.', // draft
     },
     ticket: {
       title: 'Father\'s ticket', // draft
-      text: 'The mechanic slips in after hours, no knock. A crumpled ticket with your father\'s name in an open palm. "From his jacket. You need it more. Grobov would pay for it too, don\'t doubt that. Just don\'t flash it while Grobov\'s lists are intact. Your call."', // draft
+      text: 'Yakov slips in after hours, no knock. A crumpled ticket with your father\'s name in an open palm. "From his jacket. You need it more. Grobov would pay for it too, don\'t doubt that. Just don\'t flash it while Grobov\'s lists are intact. Your call." He smirks. "He called me Spare. Said a proper mechanic has a spare part for everything, and I\'ve got you for everything. If something happens to me, you\'re the spare. You\'ll keep an eye out. — Well. Keeping an eye out."', // draft
       a: 'Keep it', // draft
       b: 'Refuse', // draft
       c: 'Sell it to Grobov', // draft
       la: 'The ticket with your father\'s name sits in a drawer. You could fly without a seat, but Grobov\'s lists are intact.', // draft
-      lb: 'The mechanic tucks the ticket into his jacket. By the next day his shop is empty: he flew out himself.', // draft
-      lc: 'Grobov does not haggle: the debt drops by {n} cr. He remembers who brought it. The mechanic found out and stays away.', // draft
+      lb: 'Yakov tucks the ticket into his jacket. By the next day his shop is empty: he flew out himself.', // draft
+      lc: 'Grobov does not haggle: the debt drops by {n} cr. He remembers who brought it. Yakov found out and stays away. "Guess I\'m a bad spare."', // draft
     },
     wave1: {
       title: 'The list', // draft
@@ -460,14 +464,14 @@ export const EN: Dict = {
       lc: 'The {item} goes for {n} cr. The buyer says nothing.', // draft
     },
     mechanic2: {
-      title: 'The mechanic\'s advice', // draft
-      text: 'The mechanic lowers his voice: "Grobov won\'t let people who know too much leave. If you want the shuttle, ask fewer questions."', // draft
+      title: 'Yakov\'s advice', // draft
+      text: 'Yakov lowers his voice: "Grobov won\'t let people who know too much leave. If you want the shuttle, ask fewer questions."', // draft
       a: 'Trust him', // draft
       b: 'Don\'t buy it', // draft
       c: 'Tell Grobov', // draft
-      la: 'The mechanic nods: "Look for the papers among those who fix tickets." Remember that.', // draft
-      lb: 'The mechanic is offended. He\'ll come by less.', // draft
-      lc: 'Grobov is pleased. The mechanic vanishes from the station that night.', // draft
+      la: 'Yakov nods: "Look for the papers among those who fix tickets." Remember that.', // draft
+      lb: 'Yakov is offended. He\'ll come by less.', // draft
+      lc: 'Grobov is pleased. Yakov vanishes from the station that night.', // draft
     },
     list: {
       title: 'A spare seat', // draft
