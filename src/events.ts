@@ -245,8 +245,8 @@ export function chooseEvent(state: GameState, id: EventId, choice: ChoiceId, rng
   }
   state.events[id] = choice;
   setFlag(state, 'evDay', state.day);
-  if (id === 'mechanic1c' || id === 'ticket') {
-    setFlag(state, 'heardSpare', true); // task 55: the player heard the nickname
+  if (id === 'ticket') {
+    setFlag(state, 'heardSpare', true); // tasks 55–56: the nickname sounds only in the ticket scene (mechanic1c has just the slip)
   }
   const line = tx(`ev.${id}.l${choice}` as 'ev.courier.la', picked.apply(state, rng));
   addLog(state, line);
