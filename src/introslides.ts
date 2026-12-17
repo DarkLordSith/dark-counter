@@ -11,9 +11,9 @@ import { easeInOut, lerpPx } from './slides';
 import type { Slide, SlideRect } from './slides';
 import type { GameState } from './types';
 
-/** Only a new "Начало конца" game that has not left the first step of Day 0 sees the intro. */
-export const introDue = (game: GameState): boolean =>
-  game.mode === 'story' && !game.over && typeof game.d0 === 'object' && game.d0.s === 'yakov';
+/** Only a player who has not seen it (task 55: once, the profile remembers), a new "Начало конца" game that has not left the first step of Day 0 sees the intro. */
+export const introDue = (game: GameState, seen = false): boolean =>
+  !seen && game.mode === 'story' && !game.over && typeof game.d0 === 'object' && game.d0.s === 'yakov';
 
 const SKY = BASE.bg;
 const STAR = BASE.lamp;

@@ -6,6 +6,7 @@ import { INTRO_SLIDES, introDue } from '../../src/introslides';
 import { BASE } from '../../src/palette';
 import { deckNext, isLastSlide, slideProgress, startDeck } from '../../src/slides';
 import { createGame, newGame, state } from '../../src/state';
+import { loadProfile, saveProfile } from '../../src/profile';
 import { mulberry32 } from '../../src/rng';
 
 const COLORS: readonly string[] = Object.values(BASE);
@@ -86,6 +87,18 @@ describe('when it is shown', () => {
     expect(introDue(state)).toBe(false);
     state.d0 = { s: 'haggle' };
     expect(introDue(state)).toBe(false);
+  });
+
+  it('a player who has seen it (also by skipping) does not get it again', () => {
+    newGame('story');
+    expect(introDue(state, true)).toBe(false);
+    const store = new Map<string, string>();
+    const memory = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) };
+    const profile = loadProfile(memory);
+    expect(profile.introSeen).toBe(false);
+    profile.introSeen = true;
+    saveProfile(profile, memory);
+    expect(introDue(state, loadProfile(memory).introSeen)).toBe(false);
   });
 
   it('the intro changes nothing in the game: the state is the one of a game without it', () => {

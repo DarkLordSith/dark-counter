@@ -265,6 +265,7 @@ export const EN: Dict = {
   /** Yakov in the ending window (task 54). */
   yakov: {
     player: "Yakov presses something into your hand. Your father's player. \"Bought it back the same day. Spare, remember?\"", // draft
+    playerPlain: "Yakov puts your father's player in your palm. \"Bought it back that same day. Your father's things shouldn't go to strangers.\"", // draft
   },
   ending: {
     left: { title: 'Got Out', line: 'The last shuttle is leaving — and you\'re on it.', lineEarly: 'The cargo run left in the night. You\'re on board. Day {day}.', lineEarlyWave: 'The wave {n} freighter left overnight. You\'re aboard. Day {day}.' }, // draft: lineEarly, lineEarlyWave
@@ -602,14 +603,14 @@ export const EN: Dict = {
     skip: 'Skip', // draft
     station: 'The station is falling. Everyone with a seat is leaving.',
     debt: 'Your father left you the shop. And a debt. You have {n} days.',
-    deck: 'Ring B still glows. They buy whatever they would rather not explain.', // draft
-    junk: 'The junkyard lies below the ring. Your father dug half this shop out of it.', // draft
+    deck: 'Ring B still glows. Here they buy what nobody wants to explain.', // draft
+    junk: 'The junkyard is close. Your father dug half this shop out of it.', // draft
     shuttle: 'The last shuttle leaves on day {n}. One man sells the seats.', // draft
   },
   day0: {
     title: 'Day 0', // draft
     chip: 'DAY 0', // draft
-    ticker: "Station, Ring B. Your father's shop.", // draft
+    ticker: "Ring B. Your father's shop.", // draft
     skip: 'Skip', // draft
     next: 'Next', // draft
     check: 'Check the player', // draft
@@ -623,7 +624,7 @@ export const EN: Dict = {
     },
     line: {
       yakov: 'So you are his. Two months on the station, and Grobov has already asked when you would land.', // draft
-      check: "It was your father's. See what's wrong with it before you sell it to anyone.", // draft
+      check: "Your father's. See what's up with it before you sell it to anyone.", // draft
       found: 'The head drifts. Better to learn it now than from a buyer.', // draft
       tip: 'Never take the first price. Your father never did.', // draft
       haggle: 'A tape player, still alive? I’ll give {n} cr.', // draft

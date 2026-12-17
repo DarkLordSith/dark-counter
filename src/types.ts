@@ -312,6 +312,8 @@ export interface Profile {
   lang: Lang | null;
   /** Task 52: show the first-time hints (☰ switch). */
   hints: boolean;
+  /** Task 55: the intro slideshow was shown; it is not shown again. */
+  introSeen: boolean;
 }
 
 /** Endings: left, stayed, evicted, and the three of task 50: ticket, betray, takeover. */

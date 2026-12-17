@@ -14,7 +14,7 @@ const isProfileEnding = (value: unknown): value is ProfileEnding =>
   value === 'paid' || (typeof value === 'string' && Object.hasOwn(RU.ending, value));
 
 export function defaultProfile(): Profile {
-  return { endings: {}, unlocked: [...PLAYABLE_MODES], last: 'story', tapped: false, lang: null, hints: true };
+  return { endings: {}, unlocked: [...PLAYABLE_MODES], last: 'story', tapped: false, lang: null, hints: true, introSeen: false };
 }
 
 /** The game's localStorage, or null where there is none (Vitest in node, blocked storage). */
@@ -56,6 +56,7 @@ export function loadProfile(store: KeyValueStore | null = browserStore()): Profi
   profile.tapped = raw.tapped === true;
   profile.lang = isLang(raw.lang) ? raw.lang : null;
   profile.hints = raw.hints !== false;
+  profile.introSeen = raw.introSeen === true;
   return profile;
 }
 
