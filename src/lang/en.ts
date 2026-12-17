@@ -595,6 +595,17 @@ export const EN: Dict = {
       device: "You can afford a device now. Craft tab, under devices. Just don't forget the payment.", // draft
     },
   },
+  intro: {
+    label: 'Intro', // draft
+    next: 'Next', // draft
+    start: 'To Day 0', // draft
+    skip: 'Skip', // draft
+    station: 'The station is falling. Everyone with a seat is leaving.',
+    debt: 'Your father left you the shop. And a debt. You have {n} days.',
+    deck: 'Ring B still glows. They buy whatever they would rather not explain.', // draft
+    junk: 'The junkyard lies below the ring. Your father dug half this shop out of it.', // draft
+    shuttle: 'The last shuttle leaves on day {n}. One man sells the seats.', // draft
+  },
   day0: {
     title: 'Day 0', // draft
     chip: 'DAY 0', // draft

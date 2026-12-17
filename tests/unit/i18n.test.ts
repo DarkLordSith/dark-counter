@@ -446,6 +446,8 @@ describe('EN v1', () => {
       'line', 'found', 'tip', 'haggle', 'dear', 'refused', 'promise', 'ask', 'hint', 'firstPrice', 'defect', 'offers', 'rows', 'debt', 'payment', 'when', 'in',
       // Yakov's player in the ending (task 54)
       'player',
+      // the intro slideshow (task 53)
+      ...Object.keys(EN.intro),
       // first-time hints (task 52)
       'from', 'close', 'hide', 'show', 'stolen', 'broken', 'evening', 'device',
       ...[...EN.fame.up, ...EN.fame.down].map(line => line.includes(':') ? `'${line.split(':')[0]}` : `'${line}', // draft`)];

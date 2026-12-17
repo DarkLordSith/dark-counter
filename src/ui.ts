@@ -40,6 +40,9 @@ import type { CollateralPlan, FameReport, MorningReport } from './economy';
 import { isPlayable, loadProfile, recordEnding, recordHotspotTap, saveProfile } from './profile';
 import { hitTest } from './hotspots';
 import { closeHint, syncHints } from './hints';
+import { INTRO_SLIDES, introDue } from './introslides';
+import { deckNext, isLastSlide, slideProgress, startDeck } from './slides';
+import type { DeckRun } from './slides';
 import { isOnHeap, onSceneClick, paintIcons, playDigFx, pressHotspot, scenePoint, setHotspotHints } from './scene';
 import {
   actor, actorAtCounter, actorEnter, actorReset, addLog, exportSaveCode, findItem, importSaveCode, newGame, persistence, readSlot, saveGame, setState, state, ui,
@@ -1487,6 +1490,7 @@ function goToMode(mode: Mode): void {
   }
   closeModal();
   showEnding();
+  showIntro();
 }
 
 /** "Начать заново": a finished game restarts at once, a running one asks first. */
@@ -1550,6 +1554,7 @@ export function startGame(): void {
       render();
       // a finished game opens on its final window
       showEnding();
+      showIntro();
       return;
     }
   }
@@ -1557,6 +1562,71 @@ export function startGame(): void {
   newGame('story');
   render();
   openModes();
+}
+
+/* =====================================================================
+   Intro slideshow (task 53): frames drawn in code before Day 0
+   ===================================================================== */
+
+let intro: { run: DeckRun; since: number; raf: number } | null = null;
+
+const reducedMotionNow = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Shows the intro over a new "Начало конца" game that stands on the first step of Day 0. */
+function showIntro(): void {
+  if (intro || !introDue(state)) {
+    return;
+  }
+  intro = { run: startDeck(), since: performance.now(), raf: 0 };
+  byId('slides').hidden = false;
+  paintSlide();
+  byId<HTMLButtonElement>('slidenext').focus();
+}
+
+function closeIntro(): void {
+  if (!intro) {
+    return;
+  }
+  cancelAnimationFrame(intro.raf);
+  intro = null;
+  byId('slides').hidden = true;
+}
+
+function nextSlide(): void {
+  if (intro && !deckNext(intro.run, INTRO_SLIDES.length)) {
+    closeIntro();
+    return;
+  }
+  if (intro) {
+    intro.since = performance.now();
+    paintSlide();
+  }
+}
+
+/** Draws the frame at its progress; keeps going until its motion is finished. */
+function paintSlide(): void {
+  if (!intro) {
+    return;
+  }
+  const slide = INTRO_SLIDES[intro.run.i];
+  const canvas = byId<HTMLCanvasElement>('slidecv');
+  const context = canvas.getContext('2d');
+  if (!context) {
+    return;
+  }
+  const progress = slideProgress(performance.now() - intro.since, slide, reducedMotionNow());
+  for (const [x, y, w, h, color] of slide.draw(progress)) {
+    context.fillStyle = color;
+    context.fillRect(x, y, w, h);
+  }
+  byId('slidetext').textContent = t(`intro.${slide.id}`, { n: DEBT.shuttleDay });
+  byId('slides').setAttribute('aria-label', t('intro.label'));
+  byId('slideskip').textContent = t('intro.skip');
+  byId('slidedots').textContent = `${intro.run.i + 1} / ${INTRO_SLIDES.length}`;
+  byId('slidenext').textContent = isLastSlide(intro.run, INTRO_SLIDES.length) ? t('intro.start') : t('intro.next');
+  if (progress < 1) {
+    intro.raf = requestAnimationFrame(paintSlide);
+  }
 }
 
 /* =====================================================================
@@ -1573,7 +1643,7 @@ const isDevice = (value: string | undefined): value is Device => (DEVICE_NAMES a
 
 /** While Day 0 runs, only its own moves and the screen's: nothing that could touch day 1. */
 const DAY0_ACTIONS = new Set([
-  'd0next', 'd0check', 'd0ask', 'd0take', 'd0refuse', 'd0skip', 'adj', 'tab', 'close',
+  'slidenext', 'slideskip', 'd0next', 'd0check', 'd0ask', 'd0take', 'd0refuse', 'd0skip', 'adj', 'tab', 'close',
   'menu', 'fame', 'music', 'sounds', 'lang', 'savemenu', 'copysave', 'loadsave', 'savefile', 'loadfile',
   'modes', 'mode-go', 'mode-reset', 'mode-reset-yes', 'hints',
 ]);
@@ -1609,6 +1679,15 @@ const offerValue = (): number => {
 
 /** data-a → handler(value). Every handler re-renders unless it returns NO_RENDER. */
 const ACTIONS: Record<string, ActionHandler> = {
+  // the intro slideshow (task 53)
+  slidenext: () => {
+    nextSlide();
+    return NO_RENDER;
+  },
+  slideskip: () => {
+    closeIntro();
+    return NO_RENDER;
+  },
   // Day 0 (task 51)
   d0next: () => {
     if (actor.phase === 'idle' && day0Next(state) && state.d0 === 'done') {
