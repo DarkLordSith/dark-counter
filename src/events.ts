@@ -11,7 +11,7 @@ import type { Tx, TxParams } from './i18n';
 import { pickRandom } from './rng';
 import type { Rng } from './rng';
 import { addLog, capPaymentByDebt, createItem, reduceDebt } from './state';
-import type { Ending, GameState, Item } from './types';
+import type { GameState, Item } from './types';
 
 /** Reward sizes in parts of the weekly payment (drafts). */
 export const EVENT_REWARD = { small: 0.25, medium: 0.5, large: 1 } as const;
@@ -245,6 +245,9 @@ export function chooseEvent(state: GameState, id: EventId, choice: ChoiceId, rng
   }
   state.events[id] = choice;
   setFlag(state, 'evDay', state.day);
+  if (id === 'mechanic1c' || id === 'ticket') {
+    setFlag(state, 'heardSpare', true); // task 55: the player heard the nickname
+  }
   const line = tx(`ev.${id}.l${choice}` as 'ev.courier.la', picked.apply(state, rng));
   addLog(state, line);
   return line;
@@ -271,13 +274,17 @@ export function eventsMorning(state: GameState, rng: Rng): void {
   }
 }
 
+/** Task 55: which line of the ending — with the nickname only for a player who heard it (an old save has no flag: without). */
+export const yakovPlayerKey = (state: GameState): 'yakov.player' | 'yakov.playerPlain' =>
+  state.evFlags.heardSpare === true ? 'yakov.player' : 'yakov.playerPlain';
+
 /**
  * Task 54: Yakov hands over the father's player (an extra line of the ending window, not in the log or the save).
  * Only "Начало конца", only if Day 0 was played (not skipped), the shop was not evicted,
  * Yakov is still around (he did not leave over the ticket or vanish from the station) and the ticket was not sold to Grobov.
  */
-export function yakovReturnsPlayer(state: GameState, ending: Ending): boolean {
+export function yakovReturnsPlayer(state: GameState): boolean {
   const flags = state.evFlags;
-  return state.mode === 'story' && state.d0 === 'done' && ending !== 'evicted'
+  return state.mode === 'story' && state.d0 === 'done'
     && !flags.mechanicLeft && !flags.mechanicGone && flags.ticket !== 'sold';
 }

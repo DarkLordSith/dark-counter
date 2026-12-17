@@ -192,7 +192,7 @@ describe('Day 0: the screen rules', () => {
 
   it('the texts from the task, word for word', () => {
     expect(render(day0Line({ s: 'yakov' }), 'ru')).toBe('Ты, значит, его. Станции два месяца, а Гробов уже спрашивал, когда ты прилетишь.');
-    expect(render(day0Line({ s: 'check' }), 'ru')).toBe('Плеер отца. Глянь, что с ним, прежде чем кому-то продавать.');
+    expect(render(day0Line({ s: 'check' }), 'ru')).toBe('Отцов. Глянь, что с ним, прежде чем кому-то продавать.');
     expect(render(day0Line({ s: 'tip' }), 'ru')).toBe('Первую цену не бери. Отец никогда не брал.');
     expect(render(day0Line({ s: 'promise' }), 'ru')).toBe('Обещал.');
     expect(mainAction(at('ask'), idle, 'deal')).toMatchObject({ label: '«А тебе-то это зачем?»' });

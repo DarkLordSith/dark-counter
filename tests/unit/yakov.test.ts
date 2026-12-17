@@ -1,11 +1,11 @@
 // Yakov (task 54): the name instead of "the mechanic", the slips and the ticket lines, the father's player in the ending.
 import { afterEach, describe, expect, it } from 'vitest';
-import { yakovReturnsPlayer } from '../../src/events';
+import { chooseEvent, yakovPlayerKey, yakovReturnsPlayer } from '../../src/events';
 import { setLang, t } from '../../src/i18n';
 import { EN } from '../../src/lang/en';
 import { RU } from '../../src/lang/ru';
+import { mulberry32 } from '../../src/rng';
 import { newGame, state } from '../../src/state';
-import type { Ending } from '../../src/types';
 
 afterEach(() => setLang('ru'));
 
@@ -15,50 +15,82 @@ function playedStory(): void {
 }
 
 describe('the line in the ending window', () => {
-  it('shows for every ending but eviction when Day 0 was played and nothing broke with Yakov', () => {
+  it('shows for every ending, eviction too, when Day 0 was played and nothing broke with Yakov', () => {
     playedStory();
-    const endings: Ending[] = ['left', 'stayed', 'betray', 'takeover', 'ticket'];
-    for (const ending of endings) {
-      expect(yakovReturnsPlayer(state, ending)).toBe(true);
-    }
+    expect(yakovReturnsPlayer(state)).toBe(true);
   });
 
   it('is absent for each condition on its own', () => {
     playedStory();
-    expect(yakovReturnsPlayer(state, 'evicted')).toBe(false);
-
     state.d0 = 'skipped';
-    expect(yakovReturnsPlayer(state, 'left')).toBe(false);
+    expect(yakovReturnsPlayer(state)).toBe(false);
     state.d0 = undefined;
-    expect(yakovReturnsPlayer(state, 'left')).toBe(false);
+    expect(yakovReturnsPlayer(state)).toBe(false);
 
     newGame('calm');
     state.d0 = 'done';
-    expect(yakovReturnsPlayer(state, 'left')).toBe(false);
+    expect(yakovReturnsPlayer(state)).toBe(false);
 
     playedStory();
     state.evFlags.mechanicLeft = true;
-    expect(yakovReturnsPlayer(state, 'left')).toBe(false);
+    expect(yakovReturnsPlayer(state)).toBe(false);
 
     playedStory();
     state.evFlags.mechanicGone = true;
-    expect(yakovReturnsPlayer(state, 'left')).toBe(false);
+    expect(yakovReturnsPlayer(state)).toBe(false);
 
     playedStory();
     state.evFlags.ticket = 'sold';
-    expect(yakovReturnsPlayer(state, 'left')).toBe(false);
+    expect(yakovReturnsPlayer(state)).toBe(false);
   });
 
   it('other ticket choices do not hide it', () => {
     playedStory();
     state.evFlags.ticket = 'keep';
-    expect(yakovReturnsPlayer(state, 'ticket')).toBe(true);
+    expect(yakovReturnsPlayer(state)).toBe(true);
   });
 
   it('has the text in both languages', () => {
     expect(t('yakov.player')).toContain('Плеер отца');
     setLang('en');
     expect(t('yakov.player')).toContain('Yakov');
+  });
+});
+
+describe('the nickname line (task 55)', () => {
+  it('with the nickname only after the player heard it; no flag (an old save) — without', () => {
+    playedStory();
+    expect(state.evFlags.heardSpare).toBeUndefined();
+    expect(yakovPlayerKey(state)).toBe('yakov.playerPlain');
+    state.evFlags.heardSpare = true;
+    expect(yakovPlayerKey(state)).toBe('yakov.player');
+  });
+
+  it('the flag is set by showing mechanic1c or the ticket, not by other events', () => {
+    playedStory();
+    chooseEvent(state, 'mechanic1', 'c', mulberry32(1));
+    expect(state.evFlags.heardSpare).toBeUndefined();
+    chooseEvent(state, 'mechanic1c', 'a', mulberry32(1));
+    expect(state.evFlags.heardSpare).toBe(true);
+    newGame('story');
+    chooseEvent(state, 'ticket', 'a', mulberry32(1));
+    expect(state.evFlags.heardSpare).toBe(true);
+  });
+
+  it('the plain line has no nickname, in both languages', () => {
+    expect(t('yakov.playerPlain')).not.toContain('Запасной');
+    setLang('en');
+    expect(t('yakov.playerPlain')).not.toContain('Spare');
+  });
+});
+
+describe('Ring B (task 55)', () => {
+  it('the station is "Кольцо Б" / "Ring B" in the lang files: no "ярус Б"', () => {
+    const all = JSON.stringify(RU);
+    expect(all).not.toMatch(/ярус\w* Б/i);
+    expect(RU.day0.ticker).toBe('Кольцо Б. Лавка отца.');
+    expect(EN.day0.ticker).toBe("Ring B. Your father's shop.");
+    expect(RU.day0.line.check).toBe('Отцов. Глянь, что с ним, прежде чем кому-то продавать.');
   });
 });
 
