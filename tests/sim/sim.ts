@@ -51,7 +51,9 @@ export interface Strategy {
 }
 
 /** Task 43: `npm run sim -- --no-devices` switches the device purchases off (the payback comparison). */
-export const SIM_OPTIONS: { devices: boolean; give: Device[]; events: boolean } = { devices: true, give: [], events: true };
+export const SIM_OPTIONS: { devices: boolean; give: Device[]; events: boolean; ticket: ChoiceId | null } = { devices: true, give: [], events: true, ticket: null };
+
+/** Task 49: `--ticket a|b|c` forces the choice at "Father's ticket" (null — the bot picks by worth): the comparison of keeping, refusing and selling. */
 
 /** Task 46: heat price in credits when a bot weighs an event choice (greedy does not mind the heat much). */
 const EVENT_HEAT_PRICE = 150;
@@ -60,13 +62,17 @@ const EVENT_HEAT_PRICE_GREEDY = 30;
 /** What the state is worth to a bot weighing an event choice: credits, the stock at its estimate, the seat, minus the heat. */
 function eventWorth(state: GameState, heatPrice: number): number {
   const stock = state.inv.reduce((sum, item) => sum + estimatedValue(item), 0);
-  return state.credits + stock + (state.seat ? seatPrice(state.day) : 0) - heatPrice * state.heat;
+  return state.credits + stock + (state.seat ? seatPrice(state.day) : 0) - state.debt - heatPrice * state.heat;
 }
 
 /** Task 46: the bot meets today's story event and takes the choice that leaves the state worth most (the first on a tie). */
 function playEvent(state: GameState, strategy: Strategy, rng: Rng): void {
   const event = SIM_OPTIONS.events ? eventDue(state) : null;
   if (!event) {
+    return;
+  }
+  if (event.id === 'ticket' && SIM_OPTIONS.ticket) {
+    chooseEvent(state, event.id, SIM_OPTIONS.ticket, rng);
     return;
   }
   const heatPrice = strategy.name === 'greedy' ? EVENT_HEAT_PRICE_GREEDY : EVENT_HEAT_PRICE;
@@ -161,6 +167,8 @@ export interface GameResult {
   devSpend: number;
   devDays: number[];
   netEnd: number;
+  /** Task 49: the choice at "Father's ticket" ('a' | 'b' | 'c'), 'skipped' if the condition never held, null — no such record. */
+  ticket: string | null;
 }
 
 /** Task 42: the anti-spiral check — is the fame below the start on this morning? */
@@ -431,7 +439,7 @@ export function playGameWithState(seed: number, strategy: Strategy, leave: Leave
   const result: GameResult = {
     seed, board: null, toll: 0, ending: null, day: 1, debtClosedDay: null, weeklyCredits: [], weeklyDebt: [], bought: 0, sold: 0, checkDay: null, morningStock: [],
     junkVisits: 0, junkFinds: 0, junkValue: 0, saleIncome: 0, bulkIncome: 0, bulkSold: 0, bulkVisits: 0, junkSoldInWeek: 0,
-    weeklyFame: [], fameCheck: null, dayCustomers: [], devSpend: 0, devDays: [], netEnd: 0,
+    weeklyFame: [], fameCheck: null, dayCustomers: [], devSpend: 0, devDays: [], netEnd: 0, ticket: null,
   };
   const tally: Tally = { ...result, devDays: [], dugOn: new Map() };
   while (!state.over && state.day <= DEBT.shuttleDay) {
@@ -466,6 +474,7 @@ export function playGameWithState(seed: number, strategy: Strategy, leave: Leave
   }
   result.devDays = tally.devDays;
   result.netEnd = state.credits - state.debt;
+  result.ticket = state.events.ticket ?? null;
   result.ending = state.ending;
   result.day = state.day;
   if (state.ending === 'left') {
@@ -550,6 +559,8 @@ export interface SimSummary {
   devSpend: number | null;
   devDays: (number | null)[];
   netEnd: number | null;
+  /** Task 49: % of the games that met "Father's ticket" (a/b/c, not skipped), the choices among them, % that left among those who met it / did not. */
+  ticket: { shown: number | null; a: number | null; b: number | null; c: number | null; leftShown: number | null; leftNot: number | null };
 }
 
 /** Credits earned plus debt paid off, per full week played. */
@@ -558,6 +569,14 @@ function gainPerWeek(result: GameResult): number {
   const credits = result.weeklyCredits[weeks - 1] - START.credits;
   const debtPaid = DEBT.start - result.weeklyDebt[weeks - 1];
   return (credits + debtPaid) / weeks;
+}
+
+function ticketSummary(results: GameResult[]): SimSummary['ticket'] {
+  const shown = results.filter(r => r.ticket === 'a' || r.ticket === 'b' || r.ticket === 'c');
+  const others = results.filter(r => !shown.includes(r));
+  const among = (choice: string): number | null => shown.length ? share(shown.filter(r => r.ticket === choice).length, shown.length) : null;
+  const left = (group: GameResult[]): number | null => group.length ? share(group.filter(r => r.ending === 'left').length, group.length) : null;
+  return { shown: share(shown.length, results.length), a: among('a'), b: among('b'), c: among('c'), leftShown: left(shown), leftNot: left(others) };
 }
 
 export function summarize(strategy: string, results: GameResult[]): SimSummary {
@@ -611,6 +630,7 @@ export function summarize(strategy: string, results: GameResult[]): SimSummary {
     devSpend: mean(results.map(r => r.devSpend)),
     devDays: Array.from({ length: 6 }, (_, i) => mean(results.filter(r => r.devDays.length > i).map(r => r.devDays[i]))),
     netEnd: mean(results.map(r => r.netEnd)),
+    ticket: ticketSummary(results),
   };
 }
 
