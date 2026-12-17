@@ -578,6 +578,19 @@ export const EN: Dict = {
     night: 'NIGHT',
     closed: 'CLOSED',
   },
+  tips: {
+    from: 'Yakov', // draft
+    close: 'Close the hint', // draft
+    hide: 'Hide hints', // draft
+    show: 'Show hints', // draft
+    text: {
+      payment: "Short on the payment? Don't panic. Grobov gives more time at interest, or takes goods instead.", // draft
+      stolen: "Filed S/N means stolen. Sell it and your heat goes up. You can restamp the number at the workbench.", // draft
+      broken: 'A fault kills the price. Open the stock, tap the item: the workbench fixes that.', // draft
+      evening: 'The evening is yours. Try the junkyard: your father dug half this shop out of it.', // draft
+      device: "You can afford a device now. Craft tab, under devices. Just don't forget the payment.", // draft
+    },
+  },
   day0: {
     title: 'Day 0', // draft
     chip: 'DAY 0', // draft

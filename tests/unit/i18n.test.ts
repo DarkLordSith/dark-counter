@@ -444,6 +444,8 @@ describe('EN v1', () => {
       // Day 0 (task 51)
       'chip', 'ticker', 'skip', 'next', 'check', 'question', 'open', 'player', 'speaker', 'yakov', 'buyer', 'grobov',
       'line', 'found', 'tip', 'haggle', 'dear', 'refused', 'promise', 'ask', 'hint', 'firstPrice', 'defect', 'offers', 'rows', 'debt', 'payment', 'when', 'in',
+      // first-time hints (task 52)
+      'from', 'close', 'hide', 'show', 'stolen', 'broken', 'evening', 'device',
       ...[...EN.fame.up, ...EN.fame.down].map(line => line.includes(':') ? `'${line.split(':')[0]}` : `'${line}', // draft`)];
     const drafts = enSource.split('\n').filter(line => /\/\/ draft/.test(line) && !line.trim().startsWith('//'));
     expect(drafts.map(line => line.trim().split(':')[0]).filter(key => !NEWER.includes(key))).toEqual([]);

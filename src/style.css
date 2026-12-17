@@ -469,6 +469,61 @@ input:focus-visible {
   }
 }
 
+/* ==================== First-time hints (task 52) ==================== */
+
+/* Over the front of the counter: the customer, the bubble and the pane stay free. */
+.tip {
+  position: absolute;
+  z-index: 2;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 6px;
+  text-align: left;
+  line-height: 1.25;
+  font-size: var(--fs-s);
+  background: var(--panel);
+  border: 1px solid var(--m-action);
+  color: var(--fg);
+  box-shadow: 3px 3px 0 var(--shadow-soft);
+  cursor: pointer;
+}
+
+.tip[hidden] {
+  display: none;
+}
+
+.tip canvas {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.tip span {
+  flex: 1;
+}
+
+.tip b {
+  font-weight: 600;
+}
+
+.tip .ico {
+  flex: none;
+  opacity: 0.6;
+}
+
+/* Mac: the bottom of the scene is under the action bar, the card sits above that row. */
+.desk .tip {
+  left: 12px;
+  right: auto;
+  max-width: 380px;
+  bottom: calc(var(--hud-height) + var(--bar-height) + 8px);
+}
+
 /* ==================== Ticker and tabs ==================== */
 
 .ticker {
